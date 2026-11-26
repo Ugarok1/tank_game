@@ -837,15 +837,19 @@ objects.append(
         create_tank((BLOCK_SIZE * 2, BLOCK_SIZE), BLOCK_SIZE, "images/enemy_tank.png",
                     3, 1, 2, 3, 3, standart_logic)
         )
+objects[-1]["name"] = "enemy1"  # Adding tanks names N. Beliy s2604210
+
 objects.append(
         create_tank((BLOCK_SIZE * 11, BLOCK_SIZE), BLOCK_SIZE, "images/enemy_tank.png",
                     3, 1, 2, 3, 3, standart_logic)
         )
+objects[-1]["name"] = "enemy2"  # Adding tanks names N. Beliy s2604210
 
 objects.append(
         create_tank((BLOCK_SIZE * 7, BLOCK_SIZE * 8), BLOCK_SIZE, "images/main_tank.png",
                     3, 1, 1, 3, 3, user_control)
         )
+objects[-1]["name"] = "user"  # Adding tanks names N. Beliy s2604210
 
 #block outside window to stop the player from going too far
 objects.append(
@@ -864,7 +868,12 @@ objects.append(
     create_obstacle(windowSize[0], 1, None,
                     (0, windowSize[1] + 1))
 )
-objects[-1]["name"] = "user"
+# End of S2601624, Lesquir, Jules
+
+#####################
+# Main game loop    #
+# N. Beliy s2604210 #
+#####################
 
 mainWindow = pygame.display.set_mode(windowSize)
 

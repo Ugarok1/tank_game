@@ -2,10 +2,10 @@
 
 ## High priority
  - [ ] Tanks AI (to fix and improve) (Mykhailo)
- - [ ] Sprites for obstacles (Jules)
+ - [x] Sprites for obstacles (Jules)
  - [x] Fix sizes of sprites (Nikita)
  - [x] Fix shooting at mouvement
- - [ ] Setup battlefield + sizes (Jules)
+ - [x] Setup battlefield + sizes (Jules)
 
 ## Mid priority
  - [ ] Sprites dictionary (Nikita)
