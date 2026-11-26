@@ -31,8 +31,8 @@ S = 2
 W = 3
 
 # Bullets parameters
-BULLET_SPEED = 6
-BULLET_SIZE = 5
+BULLET_SPEED = 6  # Must be at least 2x shooting tank speed to avoid collision
+BULLET_SIZE = 10
 
 # Dictionary for sprites to avoid re-loading same sprite
 # every time object is created
