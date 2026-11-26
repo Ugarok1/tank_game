@@ -8,7 +8,7 @@
  - [x] Setup battlefield + sizes (Jules)
 
 ## Mid priority
- - [ ] Sprites dictionary (Nikita)
+ - [x] Sprites dictionary (Nikita)
  - [ ] Bonuses
  - [ ] Scores
  - [ ] Visual for hurt, destructions

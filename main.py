@@ -34,6 +34,16 @@ W = 3
 BULLET_SPEED = 6
 BULLET_SIZE = 5
 
+# Dictionary for sprites to avoid re-loading same sprite
+# every time object is created
+SPRITES = {
+        "enemy_tank": pygame.image.load("images/enemy_tank.png"),
+        "main_tank": pygame.image.load("images/main_tank.png"),
+        "wall": pygame.image.load("images/wall.png"),
+        "bullet": pygame.image.load("images/bullet2.png")
+        }
+
+
 #########################
 # Global object holders #
 #########################
@@ -222,7 +232,7 @@ def apply_collide_logic(oper_index, index, new_rect):
 # create obstacles (block,...) on the stage
 def create_obstacle(BLOCK_LENGHT, BLOCK_WIDTH, sprite, position):
     if sprite is not None:
-        sprite = pygame.image.load(sprite)
+        sprite = SPRITES["wall"]
         sprite = pygame.transform.scale(sprite, (BLOCK_LENGHT, BLOCK_WIDTH))
     Position = {
         "rect": pygame.Rect(position, [BLOCK_LENGHT, BLOCK_WIDTH]),
@@ -281,11 +291,12 @@ def create_bullet(obj):
                  obj_pos["rect"].centery - int(BULLET_SIZE / 2))
     else:
         raise Exception(
-            "[{}] Invalid direction: {}".format(obj["name"], obj_pos["direction"])
+            "[{}] Invalid direction: {}"
+            .format(obj["name"], obj_pos["direction"])
         )
 
-    sprite = pygame.image.load("images/bullet2.png")
-    sprite = pygame.transform.scale(sprite, (BULLET_SIZE, BULLET_SIZE))
+    sprite = pygame.transform.scale(SPRITES["bullet"],
+                                    (BULLET_SIZE, BULLET_SIZE))
     bullet["position"] = {
         "rect": pygame.Rect((point), (BULLET_SIZE, BULLET_SIZE)),
         "direction": obj_pos["direction"],
@@ -298,7 +309,7 @@ def create_bullet(obj):
     bullet["logic"] = None
     bullet["turret"] = (None,)
     bullet["bonuses"] = []
-    bullet["team"] = obj["team"]  # TODO: Decide on friendly fire
+    bullet["team"] = obj["team"]
     return bullet
 
 
@@ -363,10 +374,10 @@ def create_tank(
     turret = {
         "direction": 0,
         "reload": reloadSpeed,
-        "timeout": 0,  # set at reloadSpeed on shoot, then every second -1 till 0, when 0 can shoot again
+        "timeout": 0,
     }
 
-    sprite = pygame.image.load(sprite)
+    sprite = SPRITES[sprite]
     sprite = pygame.transform.scale(sprite, (size, size))
     position = {
         "rect": pygame.Rect(basePosition, (size, size)),
@@ -383,7 +394,7 @@ def create_tank(
         "logic": logic,
         "turrets": turret,
         "bonuses": None,
-        "team": team,  # team 0 - obstacles, team 1 - player, team 2 enemy, team 3 - bonuses
+        "team": team,
         "type": "tank",
         "name": ""
     }
@@ -491,7 +502,6 @@ def draw_object(obj):
         if obj["position"]["sprite"] is not None:
             image = obj["position"]["sprite"].convert_alpha(mainWindow)
             mainWindow.blit(image, obj["position"]["rect"].topleft)
-        
 
     elif obj["type"] == "tank" or obj["type"] == "bullet":
         image = obj["position"]["sprite"].convert_alpha(mainWindow)
@@ -608,7 +618,7 @@ def dist2(obj1, obj2):
     center2 = obj2["position"]["rect"].center
 
     distance = (center1[0] - center1[0]) ** 2 +\
-            (center1[1] - center1[1]) ** 2
+               (center2[1] - center2[1]) ** 2
     return distance
 
 
@@ -775,78 +785,78 @@ BLOCK_SIZE = 60
 #S2601624, Lesquir, Jules
 #create the obstacles, (BLOCK_LENGHT, BLOCK_WICTH, (x, y))
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "images/wall.png",
+        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
                         (BLOCK_SIZE * 3, BLOCK_SIZE * 3))
         )
 
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "images/wall.png",
+        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
                         (BLOCK_SIZE * 3, BLOCK_SIZE * 6))
         )
 
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "images/wall.png",
+        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
                         (BLOCK_SIZE * 4, BLOCK_SIZE * 2))
         )
 
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "images/wall.png",
+        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
                         (BLOCK_SIZE * 4, BLOCK_SIZE * 7))
         )
 
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "images/wall.png",
+        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
                         (BLOCK_SIZE * 9, BLOCK_SIZE * 2))
         )
 
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "images/wall.png",
+        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
                         (BLOCK_SIZE * 9, BLOCK_SIZE * 7))
         )
 
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "images/wall.png",
+        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
                         (BLOCK_SIZE * 10, BLOCK_SIZE * 3))
         )
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "images/wall.png",
+        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
                         (BLOCK_SIZE * 10, BLOCK_SIZE * 6))
         )
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "images/wall.png",
+        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
                         ((BLOCK_SIZE/2) * 13, (BLOCK_SIZE/2) * 9))
         )
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "images/wall.png",
+        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
                         (0, 0))
         )
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "images/wall.png",
+        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
                         (0, BLOCK_SIZE * 9))
         )
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "images/wall.png",
+        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
                         (BLOCK_SIZE * 13, 0))
         )
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "images/wall.png",
+        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
                         (BLOCK_SIZE * 13, BLOCK_SIZE * 9))
         )
 
 objects.append(
-        create_tank((BLOCK_SIZE * 2, BLOCK_SIZE), BLOCK_SIZE, "images/enemy_tank.png",
+        create_tank((BLOCK_SIZE * 2, BLOCK_SIZE), BLOCK_SIZE, "enemy_tank",
                     3, 1, 2, 3, 3, standart_logic)
         )
 objects[-1]["name"] = "enemy1"  # Adding tanks names N. Beliy s2604210
 
 objects.append(
-        create_tank((BLOCK_SIZE * 11, BLOCK_SIZE), BLOCK_SIZE, "images/enemy_tank.png",
+        create_tank((BLOCK_SIZE * 11, BLOCK_SIZE), BLOCK_SIZE, "enemy_tank",
                     3, 1, 2, 3, 3, standart_logic)
         )
 objects[-1]["name"] = "enemy2"  # Adding tanks names N. Beliy s2604210
 
 objects.append(
-        create_tank((BLOCK_SIZE * 7, BLOCK_SIZE * 8), BLOCK_SIZE, "images/main_tank.png",
+        create_tank((BLOCK_SIZE * 7, BLOCK_SIZE * 8), BLOCK_SIZE, "main_tank",
                     3, 1, 1, 3, 3, user_control)
         )
 objects[-1]["name"] = "user"  # Adding tanks names N. Beliy s2604210
