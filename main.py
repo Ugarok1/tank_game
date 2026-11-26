@@ -14,7 +14,7 @@ textColor = (255, 255, 255)
 
 
 # windowSize = (1200, 900)
-OFFSET = 20  # Zone for scores at top of the screen
+OFFSET = 30  # Zone for scores at top of the screen
 BLOCK_SIZE = 60  # Standard size of in-game objects
 # Battlefield:
 #  14 columns x 10 rows + zone for scores
@@ -23,7 +23,7 @@ windowSize = (14 * BLOCK_SIZE, 10 * BLOCK_SIZE + OFFSET)
 # Loading fonts
 pygame.font.init()
 FONT_BIG = pygame.font.SysFont('monospace', 60, True)
-FONT_SMALL = pygame.font.SysFont('monospace', 20, True)
+FONT_SMALL = pygame.font.SysFont('monospace', OFFSET, True)
 
 # Keys
 keyMoveRight = pygame.K_RIGHT
@@ -583,11 +583,9 @@ def parseKeys(events):
         elif event.type == pygame.KEYDOWN:
             if event.key in KEYS["singular"] or event.key in KEYS["continious"]:
                 keys.add(event.key)
-                print("Key {} pressed".format(event.key))
         elif event.type == pygame.KEYUP:
             if event.key in KEYS["continious"]:
                 keys.discard(event.key)
-                print("Key {} unpressed".format(event.key))
 
 
 # S. Mykhailo S2601127
