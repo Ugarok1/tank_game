@@ -10,14 +10,20 @@ import time
 DEBUG = True
 
 backgroundColor = (0, 191, 200)
+textColor = (255, 255, 255)
 
 
 # windowSize = (1200, 900)
-OFFSET = 40  # Zone for scores at top of the screen
+OFFSET = 20  # Zone for scores at top of the screen
 BLOCK_SIZE = 60  # Standard size of in-game objects
 # Battlefield:
 #  14 columns x 10 rows + zone for scores
 windowSize = (14 * BLOCK_SIZE, 10 * BLOCK_SIZE + OFFSET)
+
+# Loading fonts
+pygame.font.init()
+FONT_BIG = pygame.font.SysFont('monospace', 60, True)
+FONT_SMALL = pygame.font.SysFont('monospace', 20, True)
 
 # Keys
 keyMoveRight = pygame.K_RIGHT
@@ -27,6 +33,10 @@ keyMoveDown = pygame.K_DOWN
 keyShoot = pygame.K_SPACE
 keyQuit = pygame.K_q
 keyPause = pygame.K_p
+KEYS = {
+    "singular": set([keyShoot, keyQuit, keyPause]),
+    "continious": set([keyMoveLeft, keyMoveUp, keyMoveDown, keyMoveRight]),
+}
 
 # Directions
 N = 0
@@ -53,11 +63,9 @@ SPRITES = {
 #########################
 objects = []  # List of objects
 bonuses = []  # List of not-activated bonuses
+score = 0  # Current score
+player = None  # Reference to the player
 
-KEYS = {
-    "singular": set([keyShoot, keyQuit, keyPause]),
-    "continious": set([keyMoveLeft, keyMoveUp, keyMoveDown, keyMoveRight]),
-}
 keys = set()
 
 #############
@@ -308,7 +316,7 @@ def create_bullet(obj):
         "size": BULLET_SIZE,
     }
 
-    bullet["health"] = {"hp": 1, "max_hp": 1, "lives": 1}
+    bullet["health"] = {"hp": 1, "max_hp": 1, "lives": 1, "value": 0}
     bullet["mouvement"] = {"speed": BULLET_SPEED, "max_speed": BULLET_SPEED}
     bullet["logic"] = None
     bullet["turret"] = (None,)
@@ -337,7 +345,7 @@ def create_bonus(basePosition, size, lifetime):
         "sprite": None,
         "size": size,
     }
-    lives = {"hp": lifetime, "max_hp": lifetime, "lives": 1}
+    lives = {"hp": lifetime, "max_hp": lifetime, "lives": 1, "value": 10}
     mouvement = {"speed": 0, "max_speed": 0}
     object = {
         "position": position,
@@ -389,7 +397,7 @@ def create_tank(
         "sprite": sprite,
         "size": size,
     }
-    lives = {"hp": maxHealth, "max_hp": maxHealth, "lives": lives}
+    lives = {"hp": maxHealth, "max_hp": maxHealth, "lives": lives, "value": 1}
     mouvement = {"speed": 0, "max_speed": speed}
     object = {
         "position": position,
@@ -588,15 +596,93 @@ def clean_objects():
     Clean objects with no life and remove life if no hp left.
     """
     global objects
+    global score
     for i in range(len(objects)):
         health = objects[i].get("health")
         if health is not None:
             if objects[i]["health"]["hp"] <= 0:
                 objects[i]["health"]["lives"] -= 1
+                objects[i]["health"]["hp"] = objects[i]["health"]["max_hp"]
+                score += objects[i]["health"]["value"]
             if objects[i]["health"]["lives"] <= 0:
                 objects[i] = None
     objects = [obj for obj in objects
                if obj is not None]
+
+
+# N. Beliy s2604210
+def draw_text(window, text, pos, police, color,
+              background=None, adjust=None):
+    """
+    Draw given text at provided position
+
+    Parameters:
+    -----------
+        window:
+            Window to draw text on
+        text:
+            Formatted text to draw
+        pos: (int, int)
+            Where to draw
+        color: (int, int, int)
+            Color of the text
+        background: (int, int, int) or None
+            Color of the background, if None, transparent
+        adjust:
+            Horizontal text adjustement E or W or None (center),
+            Vertical adjustement is always top
+    """
+    surface = police.render(text, True, color)
+    pos_x, pos_y = pos
+    if adjust and adjust == W:
+        pos_x = pos[0]
+    elif adjust and adjust == E:
+        pos_x = pos[0] - surface.get_width()
+    else:
+        pos_x = pos[0] - surface.get_width() // 2
+    pos_y = pos[1]
+
+    if background:
+        pygame.draw.rect(
+                window, background,
+                ((pos_x, pos_y),
+                 (surface.get_width(), surface.get_height()))
+                )
+    window.blit(surface, (pos_x, pos_y))
+
+
+# N. Beliy s2604210
+def draw_score(window, player, score):
+    """
+    Draws score (left), and lives(right) of player tank at top of the window
+
+    Parameters:
+    -----------
+        window:
+            window to draw score
+        player:
+            Reference to player tank to retrieve lives
+        score:
+            current score
+    """
+    pygame.draw.rect(window, (0, 0, 0), ((0, 0), (windowSize[0], OFFSET)))
+    draw_text(window, "Points: {:06d}".format(score),
+              (0, 0),
+              FONT_SMALL, textColor, adjust=W)
+
+    lives = player["health"]["lives"]
+    hp = int(OFFSET * player["health"]["hp"] / player["health"]["max_hp"])
+    sprite = player["position"]["sprite"]
+    sprite = sprite.convert_alpha(mainWindow)
+    sprite = pygame.transform.scale(sprite, (OFFSET, OFFSET))
+
+    pos = [windowSize[0], 0]
+    for i in range(lives - 1):
+        pos[0] -= OFFSET
+        mainWindow.blit(sprite, pos)
+    if lives > 0:
+        pos[0] -= OFFSET
+        mainWindow.blit(sprite, pos, ((0, 0), (hp, OFFSET)))
 
 ###################
 # ENEMY LOGIC(AI) #
@@ -858,11 +944,11 @@ objects.append(
         )
 objects[-1]["name"] = "enemy2"  # Adding tanks names N. Beliy s2604210
 
-objects.append(
-        create_tank((BLOCK_SIZE * 7, BLOCK_SIZE * 8 + OFFSET), BLOCK_SIZE, "main_tank",
-                    3, 1, 1, 3, 3, user_control)
-        )
-objects[-1]["name"] = "user"  # Adding tanks names N. Beliy s2604210
+player = create_tank((BLOCK_SIZE * 7, BLOCK_SIZE * 8 + OFFSET), BLOCK_SIZE,
+                     "main_tank", 6, 3, 1, 3, 1, user_control)
+player["name"] = "user"  # Adding tanks names N. Beliy s2604210
+player["health"]["value"] = 0  # No score adding for destroyng player tank
+objects.append(player)
 
 #block outside window to stop the player from going too far
 objects.append(
@@ -900,6 +986,7 @@ while running:
     parseKeys(pygame.event.get())
 
     mainWindow.fill(backgroundColor)
+    draw_score(mainWindow, player, score)
     for i in range(len(objects)):
         update_coundown(objects[i], time1)
         applyLogic(i)
