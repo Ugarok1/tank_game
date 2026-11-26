@@ -13,7 +13,11 @@ backgroundColor = (0, 191, 200)
 
 
 # windowSize = (1200, 900)
-windowSize = (840, 600)
+OFFSET = 40  # Zone for scores at top of the screen
+BLOCK_SIZE = 60  # Standard size of in-game objects
+# Battlefield:
+#  14 columns x 10 rows + zone for scores
+windowSize = (14 * BLOCK_SIZE, 10 * BLOCK_SIZE + OFFSET)
 
 # Keys
 keyMoveRight = pygame.K_RIGHT
@@ -781,82 +785,81 @@ def standart_logic(obj):
 
 pygame.init()
 
-BLOCK_SIZE = 60
 #S2601624, Lesquir, Jules
 #create the obstacles, (BLOCK_LENGHT, BLOCK_WICTH, (x, y))
 objects.append(
         create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
-                        (BLOCK_SIZE * 3, BLOCK_SIZE * 3))
+                        (BLOCK_SIZE * 3, BLOCK_SIZE * 3 + OFFSET))
         )
 
 objects.append(
         create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
-                        (BLOCK_SIZE * 3, BLOCK_SIZE * 6))
+                        (BLOCK_SIZE * 3, BLOCK_SIZE * 6 + OFFSET))
         )
 
 objects.append(
         create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
-                        (BLOCK_SIZE * 4, BLOCK_SIZE * 2))
+                        (BLOCK_SIZE * 4, BLOCK_SIZE * 2 + OFFSET))
         )
 
 objects.append(
         create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
-                        (BLOCK_SIZE * 4, BLOCK_SIZE * 7))
+                        (BLOCK_SIZE * 4, BLOCK_SIZE * 7 + OFFSET))
         )
 
 objects.append(
         create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
-                        (BLOCK_SIZE * 9, BLOCK_SIZE * 2))
+                        (BLOCK_SIZE * 9, BLOCK_SIZE * 2 + OFFSET))
         )
 
 objects.append(
         create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
-                        (BLOCK_SIZE * 9, BLOCK_SIZE * 7))
+                        (BLOCK_SIZE * 9, BLOCK_SIZE * 7 + OFFSET))
         )
 
 objects.append(
         create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
-                        (BLOCK_SIZE * 10, BLOCK_SIZE * 3))
+                        (BLOCK_SIZE * 10, BLOCK_SIZE * 3 + OFFSET))
         )
 objects.append(
         create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
-                        (BLOCK_SIZE * 10, BLOCK_SIZE * 6))
+                        (BLOCK_SIZE * 10, BLOCK_SIZE * 6 + OFFSET))
         )
 objects.append(
         create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
-                        ((BLOCK_SIZE/2) * 13, (BLOCK_SIZE/2) * 9))
+                        ((BLOCK_SIZE/2) * 13, (BLOCK_SIZE/2) * 9 + OFFSET))
         )
 objects.append(
         create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
-                        (0, 0))
+                        (0, 0 + OFFSET))
         )
 objects.append(
         create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
-                        (0, BLOCK_SIZE * 9))
+                        (0, BLOCK_SIZE * 9 + OFFSET))
         )
 objects.append(
         create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
-                        (BLOCK_SIZE * 13, 0))
+                        (BLOCK_SIZE * 13, 0 + OFFSET))
         )
 objects.append(
         create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "wall",
-                        (BLOCK_SIZE * 13, BLOCK_SIZE * 9))
+                        (BLOCK_SIZE * 13, BLOCK_SIZE * 9 + OFFSET))
         )
 
 objects.append(
-        create_tank((BLOCK_SIZE * 2, BLOCK_SIZE), BLOCK_SIZE, "enemy_tank",
+        create_tank((BLOCK_SIZE * 2, BLOCK_SIZE + OFFSET), BLOCK_SIZE, "enemy_tank",
                     3, 1, 2, 3, 3, standart_logic)
         )
 objects[-1]["name"] = "enemy1"  # Adding tanks names N. Beliy s2604210
 
 objects.append(
-        create_tank((BLOCK_SIZE * 11, BLOCK_SIZE), BLOCK_SIZE, "enemy_tank",
+        create_tank((BLOCK_SIZE * 11, BLOCK_SIZE + OFFSET), BLOCK_SIZE, "enemy_tank",
                     3, 1, 2, 3, 3, standart_logic)
         )
 objects[-1]["name"] = "enemy2"  # Adding tanks names N. Beliy s2604210
 
 objects.append(
-        create_tank((BLOCK_SIZE * 7, BLOCK_SIZE * 8), BLOCK_SIZE, "main_tank",
+        create_tank((BLOCK_SIZE * 7, BLOCK_SIZE * 8 + OFFSET), BLOCK_SIZE, "main_tank",
                     3, 1, 1, 3, 3, user_control)
         )
 objects[-1]["name"] = "user"  # Adding tanks names N. Beliy s2604210
@@ -864,15 +867,15 @@ objects[-1]["name"] = "user"  # Adding tanks names N. Beliy s2604210
 #block outside window to stop the player from going too far
 objects.append(
     create_obstacle(1, windowSize[1], None,
-                    (-1, 0))
+                    (-1, OFFSET))
 )
 objects.append(
     create_obstacle(1, windowSize[1], None,
-                    (windowSize[0] + 1, 0))
+                    (windowSize[0] + 1, OFFSET))
 )
 objects.append(
     create_obstacle(windowSize[0], 1, None,
-                    (0, -1))
+                    (0, OFFSET -1))
 )
 objects.append(
     create_obstacle(windowSize[0], 1, None,
