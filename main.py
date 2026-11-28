@@ -30,9 +30,32 @@ E = 1
 S = 2
 W = 3
 
+# Teams
+RED_TEAM = 2
+GREEN_TEAM = 1
+NEUTRAL = 0
+BONUS = 3
+
+
+#############
+# STANDARTS #
+#############
+STANDART_SPEED = 1
+STANDART_RELOAD_SPEED = 5
+STANDART_HEALTH = 5
+STANDART_SIZE = 40
+
+
 # Bullets parameters
-BULLET_SPEED = 6
+BULLET_SPEED = STANDART_SPEED + 5
 BULLET_SIZE = 5
+
+# logic
+STANDART_VISION_DISTANCE = 120000  # in px^2 for not running sqrt in loop
+STANDART_AIM_DISTANCE = 10
+STANDART_STOP_DISTANCE = 180
+STANDART_SNIPER_RETREAT_DISTANCE = 260
+STANDART_SNIPER_STOP_DISTANCE = 280
 
 #########################
 # Global object holders #
@@ -73,14 +96,18 @@ def test_collision(oper_ind, nex_pos):
             rect2 = objects[ind]["position"]["rect"]
             answer = nex_pos.colliderect(rect2)
             if answer:
-                print("{} ({}) ({}, {}) collides with {} ({}) ({}, {})"
-                      .format(objects[oper_ind]["name"],
-                              objects[oper_ind]["type"],
-                              nex_pos.topleft, nex_pos.bottomright,
-                              objects[ind]["name"],
-                              objects[ind]["type"],
-                              rect2.topleft, rect2.bottomright)
-                      )
+                print(
+                    "{} ({}) ({}, {}) collides with {} ({}) ({}, {})".format(
+                        objects[oper_ind]["name"],
+                        objects[oper_ind]["type"],
+                        nex_pos.topleft,
+                        nex_pos.bottomright,
+                        objects[ind]["name"],
+                        objects[ind]["type"],
+                        rect2.topleft,
+                        rect2.bottomright,
+                    )
+                )
                 return answer, ind
     return answer, None
 
@@ -113,8 +140,11 @@ def moveObject(ind):
         return
 
     if obj["name"] == "user_bullet":
-        print("Moving {} ({}) by {} pixels in direction {}"
-              .format(obj["name"], obj["type"], speed, direction))
+        print(
+            "Moving {} ({}) by {} pixels in direction {}".format(
+                obj["name"], obj["type"], speed, direction
+            )
+        )
 
     dx = 0
     dy = 0
@@ -138,10 +168,14 @@ def moveObject(ind):
     collision, index = test_collision(ind, new_rect)
     if collision:
         if obj["name"] == "user_bullet":
-            print("{} ({}) collides with {} ({})"
-                  .format(obj["name"], obj["type"],
-                          objects[index]["name"],
-                          objects[index]["type"]))
+            print(
+                "{} ({}) collides with {} ({})".format(
+                    obj["name"],
+                    obj["type"],
+                    objects[index]["name"],
+                    objects[index]["type"],
+                )
+            )
         new_rect = apply_collide_logic(ind, index, new_rect)
 
     obj["position"]["rect"] = new_rect
@@ -236,7 +270,7 @@ def create_obstacle(BLOCK_LENGHT, BLOCK_WIDTH, position):
         "bonuses": None,  # List of bonuses affecting object
         "team": 0,  # If obj frendly(1), hostile(2) or neutral(0), bonus(3)
         "type": "obstacle",
-        "name": ""
+        "name": "",
     }
     return object
 
@@ -265,17 +299,19 @@ def create_bullet(obj):
     # fix position
     obj_pos = obj["position"]
     if obj_pos["direction"] == N:
-        point = (obj_pos["rect"].centerx - int(BULLET_SIZE / 2),
-                 obj_pos["rect"].top - BULLET_SIZE)
+        point = (
+            obj_pos["rect"].centerx - int(BULLET_SIZE / 2),
+            obj_pos["rect"].top - BULLET_SIZE,
+        )
     elif obj_pos["direction"] == E:
-        point = (obj_pos["rect"].right,
-                 obj_pos["rect"].centery - int(BULLET_SIZE / 2))
+        point = (obj_pos["rect"].right, obj_pos["rect"].centery - int(BULLET_SIZE / 2))
     elif obj_pos["direction"] == S:
-        point = (obj_pos["rect"].centerx - int(BULLET_SIZE / 2),
-                 obj_pos["rect"].bottom)
+        point = (obj_pos["rect"].centerx - int(BULLET_SIZE / 2), obj_pos["rect"].bottom)
     elif obj_pos["direction"] == W:
-        point = (obj_pos["rect"].left - BULLET_SIZE,
-                 obj_pos["rect"].centery - int(BULLET_SIZE / 2))
+        point = (
+            obj_pos["rect"].left - BULLET_SIZE,
+            obj_pos["rect"].centery - int(BULLET_SIZE / 2),
+        )
     else:
         raise Exception(
             "[{}] Invalid direction: {}".format(obj["name"], obj_pos["direction"])
@@ -330,7 +366,7 @@ def create_bonus(basePosition, size, lifetime):
         "bonuses": [],
         "team": 3,
         "type": "bonus",
-        "name": ""
+        "name": "",
     }
     return object
 
@@ -382,7 +418,7 @@ def create_tank(
         "bonuses": None,
         "team": team,  # team 0 - obstacles, team 1 - player, team 2 enemy, team 3 - bonuses
         "type": "tank",
-        "name": ""
+        "name": "",
     }
     return object
 
@@ -576,8 +612,8 @@ def clean_objects():
                 objects[i]["health"]["lives"] -= 1
             if objects[i]["health"]["lives"] <= 0:
                 objects[i] = None
-    objects = [obj for obj in objects
-               if obj is not None]
+    objects = [obj for obj in objects if obj is not None]
+
 
 ###################
 # ENEMY LOGIC(AI) #
@@ -602,8 +638,7 @@ def dist2(obj1, obj2):
     center1 = obj1["position"]["rect"].center
     center2 = obj2["position"]["rect"].center
 
-    distance = (center1[0] - center1[0]) ** 2 +\
-            (center1[1] - center1[1]) ** 2
+    distance = (center1[0] - center1[0]) ** 2 + (center1[1] - center1[1]) ** 2
     return distance
 
 
@@ -681,83 +716,148 @@ def do_wander(obj):
 
 
 # S. Mykhailo S2601127
-def standart_logic(obj):
+def do_attack(obj, enemy, behaviour="standart"):
     """
-    Scan in range for enemy tanks, shoot and move to them. Stop mouvement if distance is less then number of pixels.
-
-    Moves randomly if no enemy in range, bypass obstacles with left hand rule.
+    Move obj toward enemy and shoot when aligned, according to behaviour. Behaviour is explained in BTypes (Behaviour Types).
 
     Parameters:
-    ---
-        obj: object to apply
+        obj: tank
+        enemy: tank
+        behaviour:  string (standart/suicide/sniper/tank)
+
+    BTypes:
+        standart - approach, stop within STANDART_STOP_DISTANCE, shoot when aligned
+        suicide  - ram the enemy, never shoot
+        sniper    - like standart, but run away when either axis distance > STANDART_SNIPER_RETREAT_DISTANCE
+        tank     - like suicide, but also shoot when aligned
     """
-    vision = awarness(obj, 50)
-    tmp = 0
-    for i in vision:
-        # scan for enemy shoot and move to it
-        if not (i is None) and i["type"] == "tank" and i["team"] != obj["team"]:
-            match tmp:
-                # enemy detected North
-                case 0:
-                    if obj["position"]["rect"].x > i["position"]["rect"].x:
-                        obj["position"]["direction"] = 1
-                        obj["movement"]["speed"] = obj["mouvement"]["max_speed"]
-                        return
-                    elif obj["position"]["rect"].x < i["position"]["rect"].x:
-                        obj["position"]["direction"] = 3
-                        obj["movement"]["speed"] = obj["mouvement"]["max_speed"]
-                        return
-                    else:
-                        obj["position"]["direction"] = 0
-                        obj["movement"]["speed"] = obj["mouvement"]["max_speed"]
-                        shoot(obj)
-                        return
-                # enemy detected East
-                case 1:
-                    if obj["position"]["rect"].y > i["position"]["rect"].y:
-                        obj["position"]["direction"] = 0
-                        obj["movement"]["speed"] = obj["mouvement"]["max_speed"]
-                        return
-                    elif obj["position"]["rect"].y < i["position"]["rect"].y:
-                        obj["position"]["direction"] = 2
-                        obj["movement"]["speed"] = obj["mouvement"]["max_speed"]
-                        return
-                    else:
-                        obj["position"]["direction"] = 1
-                        obj["movement"]["speed"] = obj["mouvement"]["max_speed"]
-                        shoot(obj)
-                        return
-                # enemy detected South
-                case 2:
-                    if obj["position"]["rect"].x > i["position"]["rect"].x:
-                        obj["position"]["direction"] = 1
-                        obj["movement"]["speed"] = obj["mouvement"]["max_speed"]
-                        return
-                    elif obj["position"]["rect"].x < i["position"]["rect"].x:
-                        obj["position"]["direction"] = 3
-                        obj["movement"]["speed"] = obj["mouvement"]["max_speed"]
-                        return
-                    else:
-                        obj["position"]["direction"] = 2
-                        obj["movement"]["speed"] = obj["mouvement"]["max_speed"]
-                        shoot(obj)
-                        return
-                # enemy detected West
-                case 3:
-                    if obj["position"]["rect"].y > i["position"]["rect"].y:
-                        obj["position"]["direction"] = 0
-                        obj["movement"]["speed"] = obj["mouvement"]["max_speed"]
-                        return
-                    elif obj["position"]["rect"].y < i["position"]["rect"].y:
-                        obj["position"]["direction"] = 2
-                        obj["movement"]["speed"] = obj["mouvement"]["max_speed"]
-                        return
-                    else:
-                        obj["position"]["direction"] = 3
-                        obj["movement"]["speed"] = obj["mouvement"]["max_speed"]
-                        shoot(obj)
-                        return
-    do_wander(obj)
+    position = obj.get("position")
+    mouvement = obj.get("mouvement")
+    enemy_position = enemy.get("position")
+
+    my_rect = position.get("rect")
+    enemy_rect = enemy_position.get("rect")
+
+    distance_x = enemy_rect.centerx - my_rect.centerx
+    distance_y = enemy_rect.centery - my_rect.centery
+
+    need_to_shoot = False
+    # place direction toward enemy
+    # abs(x) is same as |x| in math
+    axe_distance = None
+    # chose most efficient axis
+    if abs(distance_x) <= abs(distance_y):
+        # distance on most efficient axis should be less then aim distance to move directly in direction of enemy. If moving directly to enemy, object shoot
+        if abs(distance_x) > STANDART_AIM_DISTANCE:
+            direction = E if distance_x > 0 else W
+        else:
+            direction = S if distance_y > 0 else N
+            need_to_shoot = True
+            # need for sniper retreat
+            axe_distance = distance_y
+    else:
+        if abs(distance_y) > STANDART_AIM_DISTANCE:
+            direction = S if distance_y > 0 else N
+        else:
+            direction = E if distance_x > 0 else W
+            need_to_shoot = True
+            # need for sniper retreat
+            axe_distance = distance_x
+
+    # sniper retreat rules
+    sniper_retreat_rules = behaviour == "sniper" and (
+        axe_distance is not None
+        and abs(axe_distance) < STANDART_SNIPER_RETREAT_DISTANCE
+    )
+
+    if sniper_retreat_rules:
+        direction = (direction + 2) % 4
+        need_to_shoot = False
+
+    # apply vars defined earlier
+    # behaviours tank and suicide are managed automatically, by not applying standart and sniper logics.
+    position["direction"] = direction
+    mouvement["speed"] = mouvement["max_speed"]
+
+    # STOP block:
+    # stop if close enough to enemy only for sniper
+    if (
+        behaviour == "sniper"
+        and axe_distance is not None
+        and abs(axe_distance) < STANDART_SNIPER_STOP_DISTANCE
+        and not sniper_retreat_rules
+    ):
+        mouvement["speed"] = 0
+
+    # stop if close enough to enemy only for standart
+    if (
+        behaviour == "standart"
+        and axe_distance is not None
+        and abs(axe_distance) < STANDART_STOP_DISTANCE
+    ):
+        mouvement["speed"] = 0
+
+    # shoot only if need to shoot and behaviour that have a gun (only suicide)
+    if need_to_shoot and behaviour != "suicide":
+        shoot(obj)
+        return
+    return
+
+
+# S. Mykhailo S2601127
+def logic(obj, behaviour):
+    """
+    Scan in range for enemy tanks, shoot and move to them. More precise about behaviour in BTypes section.
+
+    Moves randomly if no enemy in range.
+
+    Parameters:
+        obj: object to apply
+        behaviour:  string (standart/suicide/sniper/tank)
+
+    BTypes:
+        standart - approach, stop within 200 px, shoot when aligned
+        suicide  - ram the enemy, never shoot
+        sniper    - like standart, but run away when either axis distance > 300 px
+        tank     - like suicide, but also shoot when aligned
+    """
+    for enemy in objects:
+        # ensure it's enemy
+        if enemy != None and enemy["type"] == "tank" and enemy["team"] != obj["team"]:
+            distance = dist2(obj, enemy)
+            if not (distance <= STANDART_VISION_DISTANCE):
+                do_wander(obj)
+            else:
+                see_enemy = True
+                for obstacle in objects:
+                    # ensure it's obstacle and obstacle collide with line(distance between enemy and main object)
+                    if obstacle["type"] == "obstacle" and obstacle["position"][
+                        "rect"
+                    ].clipline(
+                        obj["position"]["rect"].center,
+                        enemy["position"]["rect"].center,
+                    ):
+                        see_enemy = False
+                if not see_enemy:
+                    do_wander(obj)
+                else:
+                    do_attack(obj, enemy, behaviour)
+
+
+def standart_logic(obj):
+    logic(obj, "standart")
+
+
+def sniper_logic(obj):
+    logic(obj, "sniper")
+
+
+def suicide_logic(obj):
+    logic(obj, "suicide")
+
+
+def tank_logic(obj):
+    logic(obj, "tank")
 
 
 ####################
@@ -767,54 +867,48 @@ def standart_logic(obj):
 pygame.init()
 
 BLOCK_SIZE = 60
-#S2601624, Lesquir, Jules
-#create the obstacles, (BLOCK_LENGHT, BLOCK_WICTH, (x, y))
+# S2601624, Lesquir, Jules
+# create the obstacles, (BLOCK_LENGHT, BLOCK_WICTH, (x, y))
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE,
-                        (windowSize[0] / 4, windowSize[1] / 3))
-        )
+    create_obstacle(BLOCK_SIZE, BLOCK_SIZE, (windowSize[0] / 4, windowSize[1] / 3))
+)
 
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE,
-                        ((windowSize[0] / 8) * 5, windowSize[1] / 3))
-        )
+    create_obstacle(
+        BLOCK_SIZE, BLOCK_SIZE, ((windowSize[0] / 8) * 5, windowSize[1] / 3)
+    )
+)
 
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE,
-                        (windowSize[0] / 4, (windowSize[1] / 6) * 4))
-        )
+    create_obstacle(
+        BLOCK_SIZE, BLOCK_SIZE, (windowSize[0] / 4, (windowSize[1] / 6) * 4)
+    )
+)
+
+objects.append(create_obstacle(BLOCK_SIZE, BLOCK_SIZE, (0, 0)))
+
+objects.append(create_obstacle(BLOCK_SIZE, BLOCK_SIZE, ((windowSize[0] / 16) * 15, 0)))
+
+objects.append(create_obstacle(BLOCK_SIZE, BLOCK_SIZE, (0, 0)))
+
+objects.append(create_obstacle(BLOCK_SIZE, BLOCK_SIZE, (0, (windowSize[1] / 12) * 11)))
 
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, (0, 0))
-        )
+    create_tank(
+        (60, 60), BLOCK_SIZE, "images/enemy_tank.png", 3, 1, 2, 3, 3, sniper_logic
+    )
+)
+objects.append(
+    create_tank(
+        (120, 60), BLOCK_SIZE, "images/enemy_tank.png", 3, 1, 2, 3, 3, sniper_logic
+    )
+)
 
 objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE,
-                        ((windowSize[0] / 16) * 15, 0))
-        )
-
-objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE, (0, 0))
-        )
-
-objects.append(
-        create_obstacle(BLOCK_SIZE, BLOCK_SIZE,
-                        (0, (windowSize[1] / 12) * 11))
-        )
-
-objects.append(
-        create_tank((60, 60), BLOCK_SIZE, "images/enemy_tank.png",
-                    3, 1, 2, 3, 3, standart_logic)
-        )
-objects.append(
-        create_tank((120, 60), BLOCK_SIZE, "images/enemy_tank.png",
-                    3, 1, 2, 3, 3, standart_logic)
-        )
-
-objects.append(
-        create_tank((500, 400), BLOCK_SIZE, "images/main_tank.png",
-                    3, 1, 1, 3, 3, user_control)
-        )
+    create_tank(
+        (500, 400), BLOCK_SIZE, "images/main_tank.png", 3, 1, 1, 3, 3, user_control
+    )
+)
 objects[-1]["name"] = "user"
 
 mainWindow = pygame.display.set_mode(windowSize)
