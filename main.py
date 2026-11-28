@@ -690,28 +690,26 @@ def do_wander(obj):
     ---
         obj - object to wander
     """
-    random.seed()
+    obj["mouvement"]["speed"] = obj["mouvement"]["max_speed"]
 
     near = awarness(obj, 20)
-    # standart direction pool
-    standart_direction_pool = [0, 1, 2, 3]
-    tmp = 0
-    obj["mouvement"]["speed"] = obj["mouvement"]["max_speed"]
-    # randomly change direction if current direction face an obstacle
-    for i in near:
-        if not (i is None):
-            standart_direction_pool.remove(tmp)
-            tmp += 1
-            if obj["position"]["direction"] == tmp:
-                obj["position"]["direction"] = random.randint(
-                    0, len(standart_direction_pool) - 1
-                )
-                return
-    # randomly change direction, or leave previous direction
-    rand = random.randint(0, 10)
-    for i in standart_direction_pool:
-        if rand == i:
-            obj["position"]["direction"] = i
+    free_directions = []
+    # append directions without obstacles to free directions
+    for direction in range(4):
+        if near[direction] is None:
+            free_directions.append(direction)
+
+    current_direction = obj["position"]["direction"]
+    if near[current_direction] is not None:
+        if len(free_directions) > 0:
+            index = random.randint(0, len(free_directions) - 1)
+            obj["position"]["direction"] = free_directions[index]
+        return
+
+    roll = random.randint(0, 10)
+    for direction in free_directions:
+        if roll == direction:
+            obj["position"]["direction"] = direction
             return
 
 
@@ -821,27 +819,29 @@ def logic(obj, behaviour):
         sniper    - like standart, but run away when either axis distance > 300 px
         tank     - like suicide, but also shoot when aligned
     """
+    my_center = obj["position"]["rect"].center
     for enemy in objects:
-        # ensure it's enemy
-        if enemy != None and enemy["type"] == "tank" and enemy["team"] != obj["team"]:
-            distance = dist2(obj, enemy)
-            if not (distance <= STANDART_VISION_DISTANCE):
-                do_wander(obj)
-            else:
-                see_enemy = True
-                for obstacle in objects:
-                    # ensure it's obstacle and obstacle collide with line(distance between enemy and main object)
-                    if obstacle["type"] == "obstacle" and obstacle["position"][
-                        "rect"
-                    ].clipline(
-                        obj["position"]["rect"].center,
-                        enemy["position"]["rect"].center,
-                    ):
-                        see_enemy = False
-                if not see_enemy:
-                    do_wander(obj)
-                else:
-                    do_attack(obj, enemy, behaviour)
+        if enemy is None or enemy["type"] != "tank" or enemy["team"] == obj["team"]:
+            # skip loop with wrong enemy target
+            continue
+
+        enemy_center = enemy["position"]["rect"].center
+        distance = (enemy_center[0] - my_center[0]) ** 2 + (
+            enemy_center[1] - my_center[1]
+        ) ** 2
+        blocked = False
+        for obstacle in objects:
+            if (
+                obstacle is not None
+                and obstacle["type"] == "obstacle"
+                and obstacle["position"]["rect"].clipline(my_center, enemy_center)
+            ):
+                blocked = True
+
+        if distance <= STANDART_VISION_DISTANCE and not blocked:
+            do_attack(obj, enemy, behaviour)
+        else:
+            do_wander(obj)
 
 
 def standart_logic(obj):
