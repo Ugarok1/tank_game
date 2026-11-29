@@ -811,7 +811,7 @@ def do_attack(obj, enemy, behaviour="standart"):
 
     # BYPASS OBSTACLE
     # don't do in case tank need just stay and shoot
-    if mouvement["speed"] != 0:
+    if mouvement["speed"] != 0 or behaviour == "sniper":
         near = awarness(obj, 35)
         ahead = near[direction]
 
