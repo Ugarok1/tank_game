@@ -51,6 +51,7 @@ BULLET_SPEED = STANDART_SPEED + 5
 BULLET_SIZE = 5
 
 # logic
+STANDART_RANDOM = 150  # value defines how frequently enemy tanks change their direction ; Bigger number - rare changes
 STANDART_VISION_DISTANCE = 120000  # in px^2 for not running sqrt in loop
 STANDART_AIM_DISTANCE = 10
 STANDART_STOP_DISTANCE = 180
@@ -700,17 +701,15 @@ def do_wander(obj):
             free_directions.append(direction)
 
     current_direction = obj["position"]["direction"]
-    if near[current_direction] is not None:
-        if len(free_directions) > 0:
-            index = random.randint(0, len(free_directions) - 1)
-            obj["position"]["direction"] = free_directions[index]
+    # if current direction meet obstacle - chose random direction of free pull
+    if current_direction not in free_directions:
+        i = random.randint(0, len(free_directions) - 1)
+        current_direction = free_directions[i]
         return
 
-    roll = random.randint(0, 10)
-    for direction in free_directions:
-        if roll == direction:
-            obj["position"]["direction"] = direction
-            return
+    roll = random.randint(0, STANDART_RANDOM)
+    if roll < len(free_directions):
+        current_direction = free_directions[roll]
 
 
 # S. Mykhailo S2601127
