@@ -682,6 +682,8 @@ def awarness(obj, radius):
     ]
 
     results = [None, None, None, None]
+    for i in projections:
+        pygame.draw.rect(mainWindow, (0, 0, 0), i)
 
     for test_obj in objects:
         test_rect = test_obj["position"]["rect"]
@@ -806,6 +808,61 @@ def do_attack(obj, enemy, behaviour="standart"):
         and abs(axe_distance) < STANDART_STOP_DISTANCE
     ):
         mouvement["speed"] = 0
+
+    # BYPASS OBSTACLE
+    # don't do in case tank need just stay and shoot
+    if mouvement["speed"] != 0:
+        near = awarness(obj, 35)
+        ahead = near[direction]
+
+        # if meet obstacle
+        if ahead is not None and ahead["type"] == "obstacle":
+            # Pick a perpendicular detour that stays as close as possible to enemy
+            if direction in (N, S):
+                preferred_direction = E if distance_x > 0 else W
+                # opposite to prefered direction and prefered direction itself
+                direction_pull = [preferred_direction, (preferred_direction + 2) % 4]
+            else:
+                preferred_direction = S if distance_y > 0 else N
+                # opposite to prefered direction and prefered direction itself
+                direction_pull = [preferred_direction, (preferred_direction + 2) % 4]
+
+            # specially added key for tank object
+            countdown = obj.get("countdown")
+            # if countdown key wasn't added to object yet
+            if countdown is None:
+                chosen = None
+                # chose not blocked direction between 2 preffered directions (preferred_direction and opposite)
+                for dir in direction_pull:
+                    blocking = near[dir]
+                    if blocking is None or blocking["type"] != "obstacle":
+                        chosen = dir
+                        break
+
+                # chosen is None only if both preffered directions are blocked by an obstacle
+                if chosen is not None:
+                    position["direction"] = chosen
+                    # append new characteristic to tank named countdown
+                    # needed to move number of times on prefer direction to prevent stuck of tank
+                    countdown_to_apply = {
+                        # iteration_number means how many times apply chosen mouvement
+                        "iteration_number": 10,
+                        "direction": chosen,
+                    }
+                    obj["countdown"] = countdown_to_apply
+                    need_to_shoot = False
+                else:
+                    # move in opposite of current direction if both sides are blocked by obstacle
+                    # case when all 4 directions is impossible so no need to handle it
+                    position["direction"] = (direction + 2) % 4
+                    need_to_shoot = False
+            else:
+                countdown["iteration_number"] -= 1
+                position["direction"] = countdown["direction"]
+                need_to_shoot = False
+                if countdown["iteration_number"] <= 0:
+                    # remove countdown characteristic from object if moved enough times to preffered direction
+                    del obj["countdown"]
 
     # shoot only if need to shoot and behaviour that have a gun (only suicide)
     if need_to_shoot and behaviour != "suicide":
