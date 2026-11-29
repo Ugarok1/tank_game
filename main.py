@@ -52,10 +52,11 @@ BULLET_SIZE = 5
 # logic
 STANDART_RANDOM = 140  # value defines how frequently enemy tanks change their direction ; Bigger number - rare changes
 STANDART_VISION_DISTANCE = 120000  # in px^2 for not running sqrt in loop
+STANDART_SNIPER_VISION_DISTANCE = STANDART_VISION_DISTANCE * 2
 STANDART_AIM_DISTANCE = 10
 STANDART_STOP_DISTANCE = 180
 STANDART_SNIPER_RETREAT_DISTANCE = 260
-STANDART_SNIPER_STOP_DISTANCE = 280
+STANDART_SNIPER_STOP_DISTANCE = 380
 
 #########################
 # Global object holders #
@@ -75,7 +76,6 @@ keys = set()
 
 
 # Mykhailo Sutyrin S2601127
-# take index and new rectangle. Test collision with all objestc, return bool(True collide ; False not collide) and index of collision
 def test_collision(oper_ind, nex_pos):
     """
     Test collision with all objestc
@@ -87,8 +87,8 @@ def test_collision(oper_ind, nex_pos):
 
     Returns:
     ---
-        bool(True collide ; False not collide)
-        index of collided object
+        bool    - True if collide
+        int     - index in objects of collided object
     """
     answer = False
     for ind in range(len(objects)):
@@ -122,7 +122,6 @@ def moveObject(ind):
     -----------
         ind: int
             index of object to move in objects list
-    #MAIN_LOOP
     """
     obj = objects[ind]
 
@@ -188,9 +187,9 @@ def apply_collide_logic(oper_index, index, new_rect):
 
     Parameters:
     ---
-        oper_index - index of operated object
-        index - index of object in collision
-        new_rect - new rectangle of operated object
+        oper_index  - index of operated object
+        index       - index of object in collision
+        new_rect    - new rectangle of operated object
     """
     if objects[oper_index] is None:
         return
@@ -345,9 +344,9 @@ def create_bonus(basePosition, size, lifetime):
 
     Parameters:
     ---
-        basePosition: initial position of the object
-        size: size of object
-        lifetime: amount of seconds bonus will live
+        basePosition    - initial position of the object
+        size            - size of object
+        lifetime        - amount of seconds bonus will live
     Returns:
     ---
         bonus object
@@ -526,8 +525,6 @@ def user_control(obj):
 
 # Lesquir Jules s2601624
 # Draw objects based on their "type"
-
-
 def draw_object(obj):
     if obj is None:
         return
@@ -728,6 +725,7 @@ def do_wander(obj):
 
 
 # S. Mykhailo S2601127
+# TODO: case not only with obstacle but also with tank. Not sure if really needed.
 def do_attack(obj, enemy, behaviour="standart"):
     """
     Move obj toward enemy and shoot when aligned, according to behaviour. Behaviour is explained in BTypes (Behaviour Types).
@@ -738,10 +736,10 @@ def do_attack(obj, enemy, behaviour="standart"):
         behaviour:  string (standart/suicide/sniper/tank)
 
     BTypes:
-        standart - approach, stop within STANDART_STOP_DISTANCE, shoot when aligned
-        suicide  - ram the enemy, never shoot
-        sniper    - like standart, but run away when either axis distance > STANDART_SNIPER_RETREAT_DISTANCE
-        tank     - like suicide, but also shoot when aligned
+        standart    - approach, stop if close enough, shoot when aligned
+        suicide     - ram the enemy, never shoot
+        sniper      - like standart, but run away when too close, also vision is much higher
+        tank        - like suicide, but also shoot when aligned
     """
     position = obj.get("position")
     mouvement = obj.get("mouvement")
@@ -787,7 +785,7 @@ def do_attack(obj, enemy, behaviour="standart"):
         need_to_shoot = False
 
     # apply vars defined earlier
-    # behaviours tank and suicide are managed automatically, by not applying standart and sniper logics.
+    # behaviours of type tank and suicide are managed automatically, by not applying standart and sniper logics.
     position["direction"] = direction
     mouvement["speed"] = mouvement["max_speed"]
 
@@ -811,12 +809,17 @@ def do_attack(obj, enemy, behaviour="standart"):
 
     # BYPASS OBSTACLE
     # don't do in case tank need just stay and shoot
-    if mouvement["speed"] != 0 or behaviour == "sniper":
-        near = awarness(obj, 35)
+    if mouvement["speed"] != 0:
+        near = awarness(obj, 10)
         ahead = near[direction]
 
-        # if meet obstacle
-        if ahead is not None and ahead["type"] == "obstacle":
+        if sniper_retreat_rules and near[direction] is not None:
+            mouvement["speed"] = 0
+            position["direction"] = (direction + 2) % 4
+            need_to_shoot = True
+
+        # if not sniper while retreating meet obstacle
+        elif ahead is not None and ahead["type"] == "obstacle":
             # Pick a perpendicular detour that stays as close as possible to enemy
             if direction in (N, S):
                 preferred_direction = E if distance_x > 0 else W
@@ -846,7 +849,7 @@ def do_attack(obj, enemy, behaviour="standart"):
                     # needed to move number of times on prefer direction to prevent stuck of tank
                     countdown_to_apply = {
                         # iteration_number means how many times apply chosen mouvement
-                        "iteration_number": 10,
+                        "iteration_number": 16,
                         "direction": chosen,
                     }
                     obj["countdown"] = countdown_to_apply
@@ -867,8 +870,6 @@ def do_attack(obj, enemy, behaviour="standart"):
     # shoot only if need to shoot and behaviour that have a gun (only suicide)
     if need_to_shoot and behaviour != "suicide":
         shoot(obj)
-        return
-    return
 
 
 # S. Mykhailo S2601127
@@ -876,17 +877,17 @@ def logic(obj, behaviour):
     """
     Scan in range for enemy tanks, shoot and move to them. More precise about behaviour in BTypes section.
 
-    Moves randomly if no enemy in range.
+    Moves randomly if no enemy is seen.
 
     Parameters:
         obj: object to apply
         behaviour:  string (standart/suicide/sniper/tank)
 
     BTypes:
-        standart - approach, stop within 200 px, shoot when aligned
-        suicide  - ram the enemy, never shoot
-        sniper    - like standart, but run away when either axis distance > 300 px
-        tank     - like suicide, but also shoot when aligned
+        standart    - approach, stop if close enough, shoot when aligned
+        suicide     - ram the enemy, never shoot
+        sniper      - like standart, but run away when too close, also vision is much higher
+        tank        - like suicide, but also shoot when aligned
     """
     center = obj["position"]["rect"].center
     for enemy in objects:
@@ -907,24 +908,32 @@ def logic(obj, behaviour):
             ):
                 blocked = True
 
-        if distance <= STANDART_VISION_DISTANCE and not blocked:
+        if (
+            (distance <= STANDART_VISION_DISTANCE and not blocked)
+            if behaviour != "sniper"
+            else distance <= STANDART_SNIPER_VISION_DISTANCE and not blocked
+        ):
             do_attack(obj, enemy, behaviour)
         else:
             do_wander(obj)
 
 
+# S. Mykhailo S2601127
 def standart_logic(obj):
     logic(obj, "standart")
 
 
+# S. Mykhailo S2601127
 def sniper_logic(obj):
     logic(obj, "sniper")
 
 
+# S. Mykhailo S2601127
 def suicide_logic(obj):
     logic(obj, "suicide")
 
 
+# S. Mykhailo S2601127
 def tank_logic(obj):
     logic(obj, "tank")
 
