@@ -13,7 +13,7 @@ backgroundColor = (0, 191, 200)
 
 
 # windowSize = (1200, 900)
-windowSize = (800, 600)
+windowSize = (840, 600)
 
 # Keys
 keyMoveRight = pygame.K_RIGHT
@@ -33,25 +33,24 @@ W = 3
 # Teams
 RED_TEAM = 2
 GREEN_TEAM = 1
-NEUTRAL = 0
-BONUS = 3
+NEUTRAL_TEAM = 0
+BONUS_TEAM = 3
 
 
 #############
 # STANDARTS #
 #############
-STANDART_SPEED = 1
+STANDART_SPEED = 2
 STANDART_RELOAD_SPEED = 5
 STANDART_HEALTH = 5
 STANDART_SIZE = 40
-
 
 # Bullets parameters
 BULLET_SPEED = STANDART_SPEED + 5
 BULLET_SIZE = 5
 
 # logic
-STANDART_RANDOM = 150  # value defines how frequently enemy tanks change their direction ; Bigger number - rare changes
+STANDART_RANDOM = 140  # value defines how frequently enemy tanks change their direction ; Bigger number - rare changes
 STANDART_VISION_DISTANCE = 120000  # in px^2 for not running sqrt in loop
 STANDART_AIM_DISTANCE = 10
 STANDART_STOP_DISTANCE = 180
@@ -255,17 +254,20 @@ def apply_collide_logic(oper_index, index, new_rect):
 
 # Lesquir Jules s2601624
 # create obstacles (block,...) on the stage
-def create_obstacle(BLOCK_LENGHT, BLOCK_WIDTH, position):
+def create_obstacle(BLOCK_LENGHT, BLOCK_WIDTH, sprite, position):
+    if sprite is not None:
+        sprite = pygame.image.load(sprite)
+        sprite = pygame.transform.scale(sprite, (BLOCK_LENGHT, BLOCK_WIDTH))
     Position = {
         "rect": pygame.Rect(position, [BLOCK_LENGHT, BLOCK_WIDTH]),
         "direction": None,
-        "sprite": None,
-        "size": None,
+        "sprite": sprite,
+        "size": (BLOCK_LENGHT, BLOCK_WIDTH),
     }
     object = {
         "position": Position,  # Will contain position dict for drawing object
         "health": None,  # Will containg health and life/respawn info
-        "movement": None,  # Will contain seed, that will determine how object will move
+        "mouvement": None,  # Will contain seed, that will determine how object will move
         "logic": None,  # Will contain pointer to function how object will behave
         "turret": None,  # Parameters of cannon
         "bonuses": None,  # List of bonuses affecting object
@@ -361,7 +363,7 @@ def create_bonus(basePosition, size, lifetime):
     object = {
         "position": position,
         "health": lives,
-        "movement": mouvement,
+        "mouvement": mouvement,
         "logic": None,
         "turrets": [],
         "bonuses": [],
@@ -374,7 +376,15 @@ def create_bonus(basePosition, size, lifetime):
 
 # M. Sutyrin S2601127
 def create_tank(
-    basePosition, size, sprite, maxHealth, lives, team, speed, reloadSpeed, logic=None
+    basePosition,
+    sprite,
+    size=STANDART_SIZE,
+    maxHealth=STANDART_HEALTH,
+    lives=1,
+    team=RED_TEAM,
+    reloadSpeed=STANDART_RELOAD_SPEED,
+    speed=STANDART_SPEED,
+    logic=None,
 ):
     """
     Create new tank object.
@@ -522,8 +532,9 @@ def draw_object(obj):
     if obj is None:
         return
     if obj["type"] == "obstacle":
-        color = (0, 0, 0)
-        pygame.draw.rect(mainWindow, color, obj["position"]["rect"])
+        if obj["position"]["sprite"] is not None:
+            image = obj["position"]["sprite"].convert_alpha(mainWindow)
+            mainWindow.blit(image, obj["position"]["rect"].topleft)
 
     elif obj["type"] == "tank" or obj["type"] == "bullet":
         image = obj["position"]["sprite"].convert_alpha(mainWindow)
@@ -639,7 +650,7 @@ def dist2(obj1, obj2):
     center1 = obj1["position"]["rect"].center
     center2 = obj2["position"]["rect"].center
 
-    distance = (center1[0] - center1[0]) ** 2 + (center1[1] - center1[1]) ** 2
+    distance = (center1[0] - center2[0]) ** 2 + (center1[1] - center2[1]) ** 2
     return distance
 
 
@@ -664,10 +675,10 @@ def awarness(obj, radius):
     """
     obj_pos = obj["position"]["rect"]
     projections = [
-        pygame.Rect(obj_pos.left, obj_pos.top + radius, obj_pos.width, radius),
-        pygame.Rect(obj_pos.right + radius, obj_pos.top, radius, obj_pos.height),
-        pygame.Rect(obj_pos.left, obj_pos.bottom, obj_pos.width, radius),
-        pygame.Rect(obj_pos.left - radius, obj_pos.top, radius, obj_pos.height),
+        pygame.Rect(obj_pos.left, obj_pos.top - radius, obj_pos.width, radius),  # N
+        pygame.Rect(obj_pos.right, obj_pos.top, radius, obj_pos.height),  # E
+        pygame.Rect(obj_pos.left, obj_pos.bottom, obj_pos.width, radius),  # S
+        pygame.Rect(obj_pos.left - radius, obj_pos.top, radius, obj_pos.height),  # W
     ]
 
     results = [None, None, None, None]
@@ -693,7 +704,7 @@ def do_wander(obj):
     """
     obj["mouvement"]["speed"] = obj["mouvement"]["max_speed"]
 
-    near = awarness(obj, 20)
+    near = awarness(obj, 10)
     free_directions = []
     # append directions without obstacles to free directions
     for direction in range(4):
@@ -701,15 +712,17 @@ def do_wander(obj):
             free_directions.append(direction)
 
     current_direction = obj["position"]["direction"]
-    # if current direction meet obstacle - chose random direction of free pull
-    if current_direction not in free_directions:
-        i = random.randint(0, len(free_directions) - 1)
-        current_direction = free_directions[i]
+    # do nothing if no free directions
+    if not free_directions:
         return
-
+    # if current direction meet obstacle - chose random direction of free pull
+    if not (current_direction in free_directions):
+        i = random.randint(0, len(free_directions) - 1)
+        obj["position"]["direction"] = free_directions[i]
+        return
     roll = random.randint(0, STANDART_RANDOM)
     if roll < len(free_directions):
-        current_direction = free_directions[roll]
+        obj["position"]["direction"] = free_directions[roll]
 
 
 # S. Mykhailo S2601127
@@ -818,22 +831,22 @@ def logic(obj, behaviour):
         sniper    - like standart, but run away when either axis distance > 300 px
         tank     - like suicide, but also shoot when aligned
     """
-    my_center = obj["position"]["rect"].center
+    center = obj["position"]["rect"].center
     for enemy in objects:
         if enemy is None or enemy["type"] != "tank" or enemy["team"] == obj["team"]:
             # skip loop with wrong enemy target
             continue
 
         enemy_center = enemy["position"]["rect"].center
-        distance = (enemy_center[0] - my_center[0]) ** 2 + (
-            enemy_center[1] - my_center[1]
+        distance = (enemy_center[0] - center[0]) ** 2 + (
+            enemy_center[1] - center[1]
         ) ** 2
         blocked = False
         for obstacle in objects:
             if (
                 obstacle is not None
                 and obstacle["type"] == "obstacle"
-                and obstacle["position"]["rect"].clipline(my_center, enemy_center)
+                and obstacle["position"]["rect"].clipline(center, enemy_center)
             ):
                 blocked = True
 
@@ -869,46 +882,103 @@ BLOCK_SIZE = 60
 # S2601624, Lesquir, Jules
 # create the obstacles, (BLOCK_LENGHT, BLOCK_WICTH, (x, y))
 objects.append(
-    create_obstacle(BLOCK_SIZE, BLOCK_SIZE, (windowSize[0] / 4, windowSize[1] / 3))
-)
-
-objects.append(
     create_obstacle(
-        BLOCK_SIZE, BLOCK_SIZE, ((windowSize[0] / 8) * 5, windowSize[1] / 3)
+        BLOCK_SIZE, BLOCK_SIZE, "images/wall.png", (BLOCK_SIZE * 3, BLOCK_SIZE * 3)
     )
 )
 
 objects.append(
     create_obstacle(
-        BLOCK_SIZE, BLOCK_SIZE, (windowSize[0] / 4, (windowSize[1] / 6) * 4)
-    )
-)
-
-objects.append(create_obstacle(BLOCK_SIZE, BLOCK_SIZE, (0, 0)))
-
-objects.append(create_obstacle(BLOCK_SIZE, BLOCK_SIZE, ((windowSize[0] / 16) * 15, 0)))
-
-objects.append(create_obstacle(BLOCK_SIZE, BLOCK_SIZE, (0, 0)))
-
-objects.append(create_obstacle(BLOCK_SIZE, BLOCK_SIZE, (0, (windowSize[1] / 12) * 11)))
-
-objects.append(
-    create_tank(
-        (60, 60), BLOCK_SIZE, "images/enemy_tank.png", 3, 1, 2, 3, 3, sniper_logic
-    )
-)
-objects.append(
-    create_tank(
-        (120, 60), BLOCK_SIZE, "images/enemy_tank.png", 3, 1, 2, 3, 3, sniper_logic
+        BLOCK_SIZE, BLOCK_SIZE, "images/wall.png", (BLOCK_SIZE * 3, BLOCK_SIZE * 6)
     )
 )
 
 objects.append(
+    create_obstacle(
+        BLOCK_SIZE, BLOCK_SIZE, "images/wall.png", (BLOCK_SIZE * 4, BLOCK_SIZE * 2)
+    )
+)
+
+objects.append(
+    create_obstacle(
+        BLOCK_SIZE, BLOCK_SIZE, "images/wall.png", (BLOCK_SIZE * 4, BLOCK_SIZE * 7)
+    )
+)
+
+objects.append(
+    create_obstacle(
+        BLOCK_SIZE, BLOCK_SIZE, "images/wall.png", (BLOCK_SIZE * 9, BLOCK_SIZE * 2)
+    )
+)
+
+objects.append(
+    create_obstacle(
+        BLOCK_SIZE, BLOCK_SIZE, "images/wall.png", (BLOCK_SIZE * 9, BLOCK_SIZE * 7)
+    )
+)
+
+objects.append(
+    create_obstacle(
+        BLOCK_SIZE, BLOCK_SIZE, "images/wall.png", (BLOCK_SIZE * 10, BLOCK_SIZE * 3)
+    )
+)
+objects.append(
+    create_obstacle(
+        BLOCK_SIZE, BLOCK_SIZE, "images/wall.png", (BLOCK_SIZE * 10, BLOCK_SIZE * 6)
+    )
+)
+objects.append(
+    create_obstacle(
+        BLOCK_SIZE,
+        BLOCK_SIZE,
+        "images/wall.png",
+        ((BLOCK_SIZE / 2) * 13, (BLOCK_SIZE / 2) * 9),
+    )
+)
+objects.append(create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "images/wall.png", (0, 0)))
+objects.append(
+    create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "images/wall.png", (0, BLOCK_SIZE * 9))
+)
+objects.append(
+    create_obstacle(BLOCK_SIZE, BLOCK_SIZE, "images/wall.png", (BLOCK_SIZE * 13, 0))
+)
+objects.append(
+    create_obstacle(
+        BLOCK_SIZE, BLOCK_SIZE, "images/wall.png", (BLOCK_SIZE * 13, BLOCK_SIZE * 9)
+    )
+)
+
+objects.append(
     create_tank(
-        (500, 400), BLOCK_SIZE, "images/main_tank.png", 3, 1, 1, 3, 3, user_control
+        (BLOCK_SIZE * 2, BLOCK_SIZE),
+        "images/enemy_tank.png",
+        logic=standart_logic,
+    )
+)
+objects.append(
+    create_tank(
+        (BLOCK_SIZE * 11, BLOCK_SIZE),
+        "images/enemy_tank.png",
+        logic=standart_logic,
+    )
+)
+
+objects.append(
+    create_tank(
+        (BLOCK_SIZE * 7, BLOCK_SIZE * 8),
+        "images/main_tank.png",
+        team=GREEN_TEAM,
+        speed=STANDART_SPEED * 2,
+        logic=user_control,
     )
 )
 objects[-1]["name"] = "user"
+
+# block outside window to stop the player from going too far
+objects.append(create_obstacle(1, windowSize[1], None, (-1, 0)))
+objects.append(create_obstacle(1, windowSize[1], None, (windowSize[0] + 1, 0)))
+objects.append(create_obstacle(windowSize[0], 1, None, (0, -1)))
+objects.append(create_obstacle(windowSize[0], 1, None, (0, windowSize[1] + 1)))
 
 mainWindow = pygame.display.set_mode(windowSize)
 
