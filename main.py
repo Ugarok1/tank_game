@@ -7,6 +7,8 @@ import pygame
 import random
 import time
 
+# N. Beliy s2604210
+# Global switch to turn on/off object frames and extra messages
 DEBUG = True
 
 backgroundColor = (0, 191, 200)
@@ -14,12 +16,15 @@ textColor = (255, 255, 255)
 
 
 # windowSize = (1200, 900)
+# N. Beliy s2604210
+# Calculating window and object positions in grid of blocks
 OFFSET = 30  # Zone for scores at top of the screen
 BLOCK_SIZE = 60  # Standard size of in-game objects
 # Battlefield:
 #  14 columns x 10 rows + zone for scores
 windowSize = (14 * BLOCK_SIZE, 10 * BLOCK_SIZE + OFFSET)
 
+# N. Beliy s2604210
 # Loading fonts
 pygame.font.init()
 FONT_BIG = pygame.font.SysFont('monospace', 60, True)
@@ -33,8 +38,11 @@ keyMoveDown = pygame.K_DOWN
 keyShoot = pygame.K_SPACE
 keyQuit = pygame.K_q
 keyPause = pygame.K_p
+# N. Beliy s2604210
 KEYS = {
+    # Singular keys will be removed as soon as they are treated
     "singular": set([keyShoot, keyQuit, keyPause]),
+    # Continuos keys will be act as long as they are pressed
     "continious": set([keyMoveLeft, keyMoveUp, keyMoveDown, keyMoveRight]),
 }
 
@@ -48,6 +56,7 @@ W = 3
 BULLET_SPEED = 6  # Must be at least 2x shooting tank speed to avoid collision
 BULLET_SIZE = 10
 
+# N. Beliy s2604210
 # Dictionary for sprites to avoid re-loading same sprite
 # every time object is created
 SPRITES = {
@@ -57,6 +66,7 @@ SPRITES = {
         "bullet": pygame.image.load("images/bullet2.png")
         }
 
+# N. Beliy s2604210
 # Invulnerability times in seconds
 INVUL_HURT = 1  # After being hurt
 INVUL_RESPAWN = 5  # After loosing life
@@ -99,14 +109,16 @@ def test_collision(oper_ind, nex_pos):
             rect2 = objects[ind]["position"]["rect"]
             answer = nex_pos.colliderect(rect2)
             if answer:
-                print("{} ({}) ({}, {}) collides with {} ({}) ({}, {})"
-                      .format(objects[oper_ind]["name"],
-                              objects[oper_ind]["type"],
-                              nex_pos.topleft, nex_pos.bottomright,
-                              objects[ind]["name"],
-                              objects[ind]["type"],
-                              rect2.topleft, rect2.bottomright)
-                      )
+                # N. Beliy s2604210: debug message for collision
+                if DEBUG:
+                    print("{} ({}) ({}, {}) collides with {} ({}) ({}, {})"
+                          .format(objects[oper_ind]["name"],
+                                  objects[oper_ind]["type"],
+                                  nex_pos.topleft, nex_pos.bottomright,
+                                  objects[ind]["name"],
+                                  objects[ind]["type"],
+                                  rect2.topleft, rect2.bottomright)
+                          )
                 return answer, ind
     return answer, None
 
@@ -117,31 +129,36 @@ def moveObject(ind):
     Try to move object at index ind, if movement results in collision
     do appropriate action.
 
+    This function is used directly in the main loop
+
     Parameters:
     -----------
         ind: int
             index of object to move in objects list
-    #MAIN_LOOP
     """
     obj = objects[ind]
 
     if objects[ind] is None:
         return
 
-    if "mouvement" not in obj or obj["mouvement"] is None:
+    mouvement = obj.get("mouvement")
+    if not mouvement:
+        # This object is static
         return
 
-    speed = obj["mouvement"]["speed"]
+    speed = mouvement["speed"]
     pos = obj["position"]["rect"]
     direction = obj["position"]["direction"]
 
     if speed == 0:
+        # This object is static
         return
 
-    if obj["name"] == "user_bullet":
+    if DEBUG:
         print("Moving {} ({}) by {} pixels in direction {}"
               .format(obj["name"], obj["type"], speed, direction))
 
+    # Calculating movement vector based on speed and direction
     dx = 0
     dy = 0
     if direction == N:
@@ -153,23 +170,24 @@ def moveObject(ind):
     elif direction == W:
         dx = -speed
     else:
-        print(
-            "{}({}): Can't move object -- invalid direction {}".format(
-                obj["name"], obj["type"], direction
-            )
-        )
+        print("Error: {}({}): Can't move object -- invalid direction {}"
+              .format(obj["name"], obj["type"], direction)
+              )
         return
     new_rect = pos.move(dx, dy)
 
+    # Testing is there a collision after movement
     collision, index = test_collision(ind, new_rect)
     if collision:
-        if obj["name"] == "user_bullet":
+        if DEBUG:
             print("{} ({}) collides with {} ({})"
                   .format(obj["name"], obj["type"],
                           objects[index]["name"],
                           objects[index]["type"]))
+        # Getting new position compatible with collided object
         new_rect = apply_collide_logic(ind, index, new_rect)
 
+    # Updating position of object
     obj["position"]["rect"] = new_rect
 
 
@@ -222,16 +240,13 @@ def apply_collide_logic(oper_index, index, new_rect):
         enemy = False
 
     if operated_type == "tank" and enemy:
-        print("Hurting operated tank")
         hurt(1, operated_object)
 
     if type == "tank" and enemy:
-        print("Hurting static tank")
         hurt(1, object)
 
     if operated_type == "bullet" or operated_type == "bonus":
         hurt(1, operated_object)
-        print("Removing bullet")
 
     if type == "bullet" or type == "bonus":
         hurt(1, object)
@@ -277,7 +292,7 @@ def create_bullet(obj):
     Bullet is created just outside of shooter box.
 
     To avoid collision with shooter, bullet must be moved
-    after it's creation
+    immediatly after it's creation
 
     Parameters:
     -----------
@@ -291,8 +306,8 @@ def create_bullet(obj):
     bullet = {}
     bullet["type"] = "bullet"
     bullet["name"] = obj["name"] + "_bullet"
-    # fix position
     obj_pos = obj["position"]
+    # Detrmining the shooting point based on direction
     if obj_pos["direction"] == N:
         point = (obj_pos["rect"].centerx - int(BULLET_SIZE / 2),
                  obj_pos["rect"].top - BULLET_SIZE)
@@ -306,6 +321,7 @@ def create_bullet(obj):
         point = (obj_pos["rect"].left - BULLET_SIZE,
                  obj_pos["rect"].centery - int(BULLET_SIZE / 2))
     else:
+        # If direction if invalid, stop programm and show message
         raise Exception(
             "[{}] Invalid direction: {}"
             .format(obj["name"], obj_pos["direction"])
@@ -401,6 +417,9 @@ def create_tank(
         "sprite": sprite,
         "size": size,
     }
+    
+    # N. Beliy s2604210: Added "value" entry which depicts the score increase
+    # when object is destroyed
     lives = {"hp": maxHealth, "max_hp": maxHealth, "lives": lives, "value": 1}
     mouvement = {"speed": 0, "max_speed": speed}
     object = {
@@ -428,7 +447,7 @@ def shoot(obj):
     Checks if object can shoot (has turret and not reloading)
     and create a new bullet.
 
-    Created bullet is moved immediatly and returned.
+    Created bullet is moved immediatly to avoid collision
 
     Parameters:
     -----------
@@ -437,14 +456,12 @@ def shoot(obj):
     """
     if obj.get("turrets") is None or obj["turrets"]["timeout"] > 0:
         # Object can't shoot
-        print("Can't shoot: {}".format(obj["turrets"]["timeout"]))
         return None
 
     obj["turrets"]["timeout"] = obj["turrets"]["reload"]
     bullet = create_bullet(obj)
     objects.append(bullet)
     moveObject(len(objects) - 1)
-    print("Shooting done")
 
 
 # TODO: create func
@@ -456,7 +473,8 @@ def add_bonus(tank):
 def applyLogic(ind):
     """
     Decide what object must do (move, shoot, etc...) based
-    on environment or user input
+    on environment or user input by calling logic function
+    defined in object
 
     Parameters:
     -----------
@@ -465,20 +483,25 @@ def applyLogic(ind):
     """
     obj = objects[ind]
 
-    if obj is None or obj.get("logic") is None:
+    if obj is None:
         return
 
-    obj["logic"](obj)
+    logic = obj.get("logic")
+    if logic is not None:
+        obj["logic"](obj)
 
 
 # N. Beliy s2604210
 def user_control(obj):
     """
-    Reads user commands and apply them to selected tank
+    Reads user commands and apply them to selected tank:
+    Arrows kews moves tank in given direction
+    Space shoots
     """
 
     # Selecting direction
     direction = None
+    # Checking if corresponding key is in list of pressed keys
     if keyMoveRight in keys:
         direction = E
     elif keyMoveLeft in keys:
@@ -497,7 +520,7 @@ def user_control(obj):
         obj["mouvement"]["speed"] = obj["mouvement"]["max_speed"]
 
     if keyShoot in keys:
-        print("Shooting...")
+        # Removing pressed space immediatly
         keys.discard(keyShoot)
         shoot(obj)
 
@@ -529,6 +552,7 @@ def draw_object(obj):
         image = pygame.transform.rotate(image, -90 * obj["position"]["direction"])
         mainWindow.blit(image, obj["position"]["rect"].topleft)
 
+    # Added frame around collision box in debug mode
     if DEBUG:
         color = (255, 0, 0)
         pygame.draw.rect(mainWindow, color, obj["position"]["rect"], width=1)
@@ -549,7 +573,8 @@ def update_coundown(obj, clock):
     """
     Recursively updates all countdowns related to object
     (for ex. timeout of turrets).
-    #MAIN_LOOP
+
+    Function is used in the main loop
 
     Parameters:
     -----------
@@ -563,14 +588,20 @@ def update_coundown(obj, clock):
 
     for key, val in obj.items():
         if key == "timeout" and val > 0:
-            # get_time returns in miliseconds
+            # Update value of timeout
+            # get_time returns the duration of precedent frame in ms
             obj[key] -= clock.get_time() / 1000
         elif isinstance(val, dict):
+            # if value is dict, re-apply same function to it
+            # isinstance check the type of an object
             update_coundown(val, clock)
         elif isinstance(val, list):
+            # if value is list, re-apply same function
+            # to all element of list
+            # Useful for active bonuses
             for v in val:
-                # Danger: may crash on list of not dict
-                update_coundown(v, clock)
+                if isinstance(val, dict):
+                    update_coundown(v, clock)
 
 
 # N. Beliy s2604210
@@ -587,12 +618,13 @@ def parseKeys(events):
     for event in events:
         if event.type == pygame.QUIT:
             keys.add(keyQuit)
-            print("Quitting...")
         elif event.type == pygame.KEYDOWN:
+            # If key is in the sets of authorized keys
             if event.key in KEYS["singular"] or event.key in KEYS["continious"]:
                 keys.add(event.key)
         elif event.type == pygame.KEYUP:
             if event.key in KEYS["continious"]:
+                # Removing continious keys as soon key is unpressed
                 keys.discard(event.key)
 
 
@@ -610,9 +642,12 @@ def clean_objects():
                 objects[i]["health"]["lives"] -= 1
                 objects[i]["health"]["hp"] = objects[i]["health"]["max_hp"]
                 score += objects[i]["health"]["value"]
+                # N. Beliy s2604210
+                # Added invulnerability time after loss of a life
                 health["timeout"] = INVUL_RESPAWN
             if objects[i]["health"]["lives"] <= 0:
                 objects[i] = None
+    # Removing all None from objects
     objects = [obj for obj in objects
                if obj is not None]
 
@@ -641,6 +676,9 @@ def draw_text(window, text, pos, police, color,
     """
     surface = police.render(text, True, color)
     pos_x, pos_y = pos
+    # Getting text position, based on adjust parameter
+    # Warning: 'if adjust' will be false also for direction N
+    # Not important here, as function accepts only EW
     if adjust and adjust == W:
         pos_x = pos[0]
     elif adjust and adjust == E:
@@ -650,6 +688,7 @@ def draw_text(window, text, pos, police, color,
     pos_y = pos[1]
 
     if background:
+        # If background color is defined, draw a rectangle below text
         pygame.draw.rect(
                 window, background,
                 ((pos_x, pos_y),
@@ -672,11 +711,13 @@ def draw_score(window, player, score):
         score:
             current score
     """
+    # Score zone with black background
     pygame.draw.rect(window, (0, 0, 0), ((0, 0), (windowSize[0], OFFSET)))
     draw_text(window, "Points: {:06d}".format(score),
               (0, 0),
               FONT_SMALL, textColor, adjust=W)
 
+    # Drawing representation of lives in form of small tank sprites
     lives = player["health"]["lives"]
     hp = int(OFFSET * player["health"]["hp"] / player["health"]["max_hp"])
     sprite = player["position"]["sprite"]
@@ -688,6 +729,7 @@ def draw_score(window, player, score):
         pos[0] -= OFFSET
         mainWindow.blit(sprite, pos)
     if lives > 0:
+        # Last marker is used also to show remaining hp
         pos[0] -= OFFSET
         mainWindow.blit(sprite, pos, ((0, 0), (hp, OFFSET)))
 
@@ -739,6 +781,7 @@ def awarness(obj, radius):
         list of found objects
     """
     obj_pos = obj["position"]["rect"]
+    # Rectangles in all ' directions to test collisions
     projections = [
         pygame.Rect(obj_pos.left, obj_pos.top + radius, obj_pos.width, radius),
         pygame.Rect(obj_pos.right + radius, obj_pos.top, radius, obj_pos.height),
@@ -752,6 +795,9 @@ def awarness(obj, radius):
         test_rect = test_obj["position"]["rect"]
         # gives 0,1,2,3
         for i in range(4):
+            # Check for collision objects, and choose the closest one 
+            # in case if projections are large enough to contain several
+            # objects
             if projections[i].colliderect(test_rect):
                 if results[i] is None or dist2(obj, results[i]) > dist2(obj, test_obj):
                     results[i] = test_obj
