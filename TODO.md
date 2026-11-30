@@ -13,7 +13,7 @@
  - [x] Scores
  - [ ] Visual for hurt, destructions
  - [x] Visual for lives
- - [ ] Invulnerability after being hurt/destroyed + visual
+ - [x] Invulnerability after being hurt/destroyed
  - [ ] Pause, quit and game over screens
 
 ## Low priority
