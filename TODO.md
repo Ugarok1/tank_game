@@ -10,9 +10,9 @@
 ## Mid priority
  - [x] Sprites dictionary (Nikita)
  - [ ] Bonuses
- - [ ] Scores
+ - [x] Scores
  - [ ] Visual for hurt, destructions
- - [ ] Visual for lives
+ - [x] Visual for lives
  - [ ] Invulnerability after being hurt/destroyed + visual
  - [ ] Pause, quit and game over screens
 
