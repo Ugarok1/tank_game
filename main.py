@@ -57,6 +57,10 @@ SPRITES = {
         "bullet": pygame.image.load("images/bullet2.png")
         }
 
+# Invulnerability times in seconds
+INVUL_HURT = 1  # After being hurt
+INVUL_RESPAWN = 5  # After loosing life
+
 
 #########################
 # Global object holders #
@@ -533,7 +537,11 @@ def draw_object(obj):
 # S2601624, Lesquir, Jules
 # Reduce hp based on the damages
 def hurt(damage, obj):
-    obj["health"]["hp"] -= damage
+    # N. Beliy s2604210 Added invuln check
+    if obj["health"].get("timeout", 0) <= 0:
+        obj["health"]["hp"] -= damage
+        # N. Beliy s2604210: Added invulnerability set
+        obj["health"]["timeout"] = INVUL_HURT
 
 
 # N. Beliy s2604210
@@ -602,6 +610,7 @@ def clean_objects():
                 objects[i]["health"]["lives"] -= 1
                 objects[i]["health"]["hp"] = objects[i]["health"]["max_hp"]
                 score += objects[i]["health"]["value"]
+                health["timeout"] = INVUL_RESPAWN
             if objects[i]["health"]["lives"] <= 0:
                 objects[i] = None
     objects = [obj for obj in objects
