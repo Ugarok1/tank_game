@@ -997,8 +997,10 @@ def do_attack(obj, enemy, behaviour="standart"):
             need_to_shoot = True
 
         # if not sniper while retreating meet obstacle
-        elif ahead is not None and (ahead["type"] == "obstacle"
-                                    or ahead["type"] == "tank"):
+        elif ahead is not None and (
+            ahead["type"] == "obstacle"
+            or (ahead["type"] == obj.get("team") and ahead["type"] == "tank")
+        ):
             # Pick a perpendicular detour that stays as close as possible to enemy
             if direction in (N, S):
                 preferred_direction = E if distance_x > 0 else W
@@ -1646,10 +1648,13 @@ def pause():
     """
     pausing = True
     keys.clear()
-    draw_text(mainWindow, "Pause",
-              (windowSize[0] / 2, windowSize[1] / 2 - windowSize[1] / 4),
-              FONT_BIG,
-              textColor)
+    draw_text(
+        mainWindow,
+        "Pause",
+        (windowSize[0] / 2, windowSize[1] / 2 - windowSize[1] / 4),
+        FONT_BIG,
+        textColor,
+    )
     pygame.display.flip()
     while pausing:
         time1.tick(50)
