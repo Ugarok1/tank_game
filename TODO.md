@@ -14,11 +14,11 @@
  - [ ] Visual for hurt, destructions
  - [x] Visual for lives
  - [x] Invulnerability after being hurt/destroyed
- - [ ] Pause, quit and game over screens
+ - [x] Pause, quit and game over screens
 
 ## Low priority
  - [ ] Respawn
  - [ ] Start game screen
  - [ ] Demo
- - [ ] Levels
+ - [x] Levels
  - [ ] Sounds
