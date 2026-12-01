@@ -687,12 +687,10 @@ def check_end():
     Check if all enemies are destroyed and change global game started variable to false if no enemy found.
     """
     global game_started
-    enemy_found = False
     for obj in objects:
         if obj.get("team") == RED_TEAM:
-            enemy_found = True
-    if not enemy_found:
-        game_started = False
+            return
+    game_started = False
 
 
 # S. Mykhailo S2601127
@@ -1344,6 +1342,26 @@ def load_main_menu():
         load_next_level()
 
 
+def pause():
+    """
+    Put game on pause
+    """
+    pausing = True
+    keys.clear()
+    draw_text(mainWindow, "Pause",
+              (windowSize[0] / 2, windowSize[1] / 2 - windowSize[1] / 4),
+              FONT_BIG,
+              textColor)
+    pygame.display.flip()
+    while pausing:
+        time1.tick(50)
+        events = pygame.event.get()
+        parseKeys(events)
+        if keyPause in keys:
+            keys.clear()
+            pausing = False
+
+
 ####################
 # START GAME BLOCK #
 ####################
@@ -1371,6 +1389,8 @@ while running:
         load_main_menu()
     # if game already started - do actions with all objects
     else:
+        if keyPause in keys:
+            pause()
         mainWindow.fill(backgroundColor)
         draw_score(mainWindow, player, score)
         for i in range(len(objects)):
