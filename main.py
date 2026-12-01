@@ -1137,7 +1137,7 @@ def load_next_level():
     objects = []
     levels[current_level]()
     current_level = current_level + 1
-    if current_level < len(levels):
+    if current_level >= len(levels):
         current_level = 0
 
 
