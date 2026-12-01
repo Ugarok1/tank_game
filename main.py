@@ -997,7 +997,8 @@ def do_attack(obj, enemy, behaviour="standart"):
             need_to_shoot = True
 
         # if not sniper while retreating meet obstacle
-        elif ahead is not None and ahead["type"] == "obstacle":
+        elif ahead is not None and (ahead["type"] == "obstacle"
+                                    or ahead["type"] == "tank"):
             # Pick a perpendicular detour that stays as close as possible to enemy
             if direction in (N, S):
                 preferred_direction = E if distance_x > 0 else W
