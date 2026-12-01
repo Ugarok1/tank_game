@@ -27,21 +27,24 @@ windowSize = (14 * STANDART_SIZE, 10 * STANDART_SIZE + OFFSET)
 # N. Beliy s2604210
 # Loading fonts
 pygame.font.init()
-FONT_BIG = pygame.font.SysFont('monospace', 60, True)
-FONT_SMALL = pygame.font.SysFont('monospace', OFFSET, True)
+FONT_BIG = pygame.font.SysFont("monospace", 60, True)
+FONT_SMALL = pygame.font.SysFont("monospace", OFFSET, True)
 
 # Keys
 keyMoveRight = pygame.K_RIGHT
 keyMoveLeft = pygame.K_LEFT
 keyMoveUp = pygame.K_UP
 keyMoveDown = pygame.K_DOWN
-keyShoot = pygame.K_SPACE
+keySpace = pygame.K_SPACE
 keyQuit = pygame.K_q
 keyPause = pygame.K_p
+keyLevel1 = pygame.K_1
+keyLevel2 = pygame.K_2
+keyLevel3 = pygame.K_3
 # N. Beliy s2604210
 KEYS = {
     # Singular keys will be removed as soon as they are treated
-    "singular": set([keyShoot, keyQuit, keyPause]),
+    "singular": set([keySpace, keyQuit, keyPause, keyLevel1, keyLevel2, keyLevel3]),
     # Continuos keys will be act as long as they are pressed
     "continious": set([keyMoveLeft, keyMoveUp, keyMoveDown, keyMoveRight]),
 }
@@ -74,11 +77,11 @@ BULLET_SIZE = 10
 # Dictionary for sprites to avoid re-loading same sprite
 # every time object is created
 SPRITES = {
-        "enemy_tank": pygame.image.load("images/enemy_tank.png"),
-        "main_tank": pygame.image.load("images/main_tank.png"),
-        "wall": pygame.image.load("images/wall.png"),
-        "bullet": pygame.image.load("images/bullet2.png")
-        }
+    "enemy_tank": pygame.image.load("images/enemy_tank.png"),
+    "main_tank": pygame.image.load("images/main_tank.png"),
+    "wall": pygame.image.load("images/wall.png"),
+    "bullet": pygame.image.load("images/bullet2.png"),
+}
 
 # N. Beliy s2604210
 # Invulnerability times in seconds
@@ -132,14 +135,18 @@ def test_collision(oper_ind, nex_pos):
             if answer:
                 # N. Beliy s2604210: debug message for collision
                 if DEBUG:
-                    print("{} ({}) ({}, {}) collides with {} ({}) ({}, {})"
-                          .format(objects[oper_ind]["name"],
-                                  objects[oper_ind]["type"],
-                                  nex_pos.topleft, nex_pos.bottomright,
-                                  objects[ind]["name"],
-                                  objects[ind]["type"],
-                                  rect2.topleft, rect2.bottomright)
-                          )
+                    print(
+                        "{} ({}) ({}, {}) collides with {} ({}) ({}, {})".format(
+                            objects[oper_ind]["name"],
+                            objects[oper_ind]["type"],
+                            nex_pos.topleft,
+                            nex_pos.bottomright,
+                            objects[ind]["name"],
+                            objects[ind]["type"],
+                            rect2.topleft,
+                            rect2.bottomright,
+                        )
+                    )
                 return answer, ind
     return answer, None
 
@@ -176,8 +183,11 @@ def moveObject(ind):
         return
 
     if DEBUG:
-        print("Moving {} ({}) by {} pixels in direction {}"
-              .format(obj["name"], obj["type"], speed, direction))
+        print(
+            "Moving {} ({}) by {} pixels in direction {}".format(
+                obj["name"], obj["type"], speed, direction
+            )
+        )
 
     # Calculating movement vector based on speed and direction
     dx = 0
@@ -191,9 +201,11 @@ def moveObject(ind):
     elif direction == W:
         dx = -speed
     else:
-        print("Error: {}({}): Can't move object -- invalid direction {}"
-              .format(obj["name"], obj["type"], direction)
-              )
+        print(
+            "Error: {}({}): Can't move object -- invalid direction {}".format(
+                obj["name"], obj["type"], direction
+            )
+        )
         return
     new_rect = pos.move(dx, dy)
 
@@ -201,10 +213,14 @@ def moveObject(ind):
     collision, index = test_collision(ind, new_rect)
     if collision:
         if DEBUG:
-            print("{} ({}) collides with {} ({})"
-                  .format(obj["name"], obj["type"],
-                          objects[index]["name"],
-                          objects[index]["type"]))
+            print(
+                "{} ({}) collides with {} ({})".format(
+                    obj["name"],
+                    obj["type"],
+                    objects[index]["name"],
+                    objects[index]["type"],
+                )
+            )
         # Getting new position compatible with collided object
         new_rect = apply_collide_logic(ind, index, new_rect)
 
@@ -346,12 +362,10 @@ def create_bullet(obj):
     else:
         # If direction if invalid, stop programm and show message
         raise Exception(
-            "[{}] Invalid direction: {}"
-            .format(obj["name"], obj_pos["direction"])
+            "[{}] Invalid direction: {}".format(obj["name"], obj_pos["direction"])
         )
 
-    sprite = pygame.transform.scale(SPRITES["bullet"],
-                                    (BULLET_SIZE, BULLET_SIZE))
+    sprite = pygame.transform.scale(SPRITES["bullet"], (BULLET_SIZE, BULLET_SIZE))
     bullet["position"] = {
         "rect": pygame.Rect((point), (BULLET_SIZE, BULLET_SIZE)),
         "direction": obj_pos["direction"],
@@ -448,7 +462,7 @@ def create_tank(
         "sprite": sprite,
         "size": size,
     }
-    
+
     # N. Beliy s2604210: Added "value" entry which depicts the score increase
     # when object is destroyed
     lives = {"hp": maxHealth, "max_hp": maxHealth, "lives": lives, "value": 1}
@@ -550,9 +564,9 @@ def user_control(obj):
         obj["position"]["direction"] = direction
         obj["mouvement"]["speed"] = obj["mouvement"]["max_speed"]
 
-    if keyShoot in keys:
+    if keySpace in keys:
         # Removing pressed space immediatly
-        keys.discard(keyShoot)
+        keys.discard(keySpace)
         shoot(obj)
 
 
@@ -688,8 +702,7 @@ def clean_objects():
 
 
 # N. Beliy s2604210
-def draw_text(window, text, pos, police, color,
-              background=None, adjust=None):
+def draw_text(window, text, pos, police, color, background=None, adjust=None):
     """
     Draw given text at provided position
 
@@ -725,10 +738,10 @@ def draw_text(window, text, pos, police, color,
     if background:
         # If background color is defined, draw a rectangle below text
         pygame.draw.rect(
-                window, background,
-                ((pos_x, pos_y),
-                 (surface.get_width(), surface.get_height()))
-                )
+            window,
+            background,
+            ((pos_x, pos_y), (surface.get_width(), surface.get_height())),
+        )
     window.blit(surface, (pos_x, pos_y))
 
 
@@ -748,9 +761,9 @@ def draw_score(window, player, score):
     """
     # Score zone with black background
     pygame.draw.rect(window, (0, 0, 0), ((0, 0), (windowSize[0], OFFSET)))
-    draw_text(window, "Points: {:06d}".format(score),
-              (0, 0),
-              FONT_SMALL, textColor, adjust=W)
+    draw_text(
+        window, "Points: {:06d}".format(score), (0, 0), FONT_SMALL, textColor, adjust=W
+    )
 
     # Drawing representation of lives in form of small tank sprites
     lives = player["health"]["lives"]
@@ -767,6 +780,7 @@ def draw_score(window, player, score):
         # Last marker is used also to show remaining hp
         pos[0] -= OFFSET
         mainWindow.blit(sprite, pos, ((0, 0), (OFFSET, hp)))
+
 
 ###################
 # ENEMY LOGIC(AI) #
@@ -791,8 +805,7 @@ def dist2(obj1, obj2):
     center1 = obj1["position"]["rect"].center
     center2 = obj2["position"]["rect"].center
 
-    distance = (center1[0] - center2[0]) ** 2 +\
-               (center1[1] - center2[1]) ** 2
+    distance = (center1[0] - center2[0]) ** 2 + (center1[1] - center2[1]) ** 2
     return distance
 
 
@@ -832,7 +845,7 @@ def awarness(obj, radius):
         test_rect = test_obj["position"]["rect"]
         # gives 0,1,2,3
         for i in range(4):
-            # Check for collision objects, and choose the closest one 
+            # Check for collision objects, and choose the closest one
             # in case if projections are large enough to contain several
             # objects
             if projections[i].colliderect(test_rect):
@@ -1087,102 +1100,176 @@ def tank_logic(obj):
     logic(obj, "tank")
 
 
+########
+# MENU #
+########
+
+
+# S. Mykhailo S2601127
+def load_main_menu():
+    """
+    Load main menu(draw main menu) and listen to pressed level keys. If level key is pressed, load level.
+    """
+    global game_started
+    global level
+    mainWindow.fill(backgroundColor)
+    draw_text(
+        mainWindow,
+        "MENU",
+        (windowSize[0] / 2, windowSize[1] / 2 - windowSize[1] / 4),
+        FONT_BIG,
+        (0, 0, 0),
+    )
+    draw_text(
+        mainWindow,
+        "PRESS SPACE TO START THE GAME",
+        (windowSize[0] / 2, windowSize[1] / 2 - windowSize[1] / 10),
+        FONT_SMALL,
+        (0, 0, 0),
+        adjust="E",
+    )
+    draw_text(
+        mainWindow,
+        f"CURRENT LEVEL: {level + 1}",
+        (windowSize[0] / 2, windowSize[1] / 2 - windowSize[1] / 18),
+        FONT_SMALL,
+        (0, 0, 0),
+        adjust="E",
+    )
+    if keySpace in keys:
+        # remove key space
+        keys.discard(keySpace)
+        game_started = True
+
+
 ####################
 # START GAME BLOCK #
 ####################
 
 pygame.init()
 
-#S2601624, Lesquir, Jules
-#create the obstacles, (BLOCK_LENGHT, BLOCK_WICTH, (x, y))
+# S2601624, Lesquir, Jules
+# create the obstacles, (BLOCK_LENGHT, BLOCK_WICTH, (x, y))
 objects.append(
-        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
-                        (STANDART_SIZE * 3, STANDART_SIZE * 3 + OFFSET))
-        )
+    create_obstacle(
+        STANDART_SIZE,
+        STANDART_SIZE,
+        "wall",
+        (STANDART_SIZE * 3, STANDART_SIZE * 3 + OFFSET),
+    )
+)
 
 objects.append(
-        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
-                        (STANDART_SIZE * 3, STANDART_SIZE * 6 + OFFSET))
-        )
+    create_obstacle(
+        STANDART_SIZE,
+        STANDART_SIZE,
+        "wall",
+        (STANDART_SIZE * 3, STANDART_SIZE * 6 + OFFSET),
+    )
+)
 
 objects.append(
-        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
-                        (STANDART_SIZE * 4, STANDART_SIZE * 2 + OFFSET))
-        )
+    create_obstacle(
+        STANDART_SIZE,
+        STANDART_SIZE,
+        "wall",
+        (STANDART_SIZE * 4, STANDART_SIZE * 2 + OFFSET),
+    )
+)
 
 objects.append(
-        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
-                        (STANDART_SIZE * 4, STANDART_SIZE * 7 + OFFSET))
-        )
+    create_obstacle(
+        STANDART_SIZE,
+        STANDART_SIZE,
+        "wall",
+        (STANDART_SIZE * 4, STANDART_SIZE * 7 + OFFSET),
+    )
+)
 
 objects.append(
-        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
-                        (STANDART_SIZE * 9, STANDART_SIZE * 2 + OFFSET))
-        )
+    create_obstacle(
+        STANDART_SIZE,
+        STANDART_SIZE,
+        "wall",
+        (STANDART_SIZE * 9, STANDART_SIZE * 2 + OFFSET),
+    )
+)
 
 objects.append(
-        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
-                        (STANDART_SIZE * 9, STANDART_SIZE * 7 + OFFSET))
-        )
+    create_obstacle(
+        STANDART_SIZE,
+        STANDART_SIZE,
+        "wall",
+        (STANDART_SIZE * 9, STANDART_SIZE * 7 + OFFSET),
+    )
+)
 
 objects.append(
-        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
-                        (STANDART_SIZE * 10, STANDART_SIZE * 3 + OFFSET))
-        )
+    create_obstacle(
+        STANDART_SIZE,
+        STANDART_SIZE,
+        "wall",
+        (STANDART_SIZE * 10, STANDART_SIZE * 3 + OFFSET),
+    )
+)
 objects.append(
-        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
-                        (STANDART_SIZE * 10, STANDART_SIZE * 6 + OFFSET))
-        )
+    create_obstacle(
+        STANDART_SIZE,
+        STANDART_SIZE,
+        "wall",
+        (STANDART_SIZE * 10, STANDART_SIZE * 6 + OFFSET),
+    )
+)
+objects.append(create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall", (0, 0 + OFFSET)))
 objects.append(
-        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
-                        (0, 0 + OFFSET))
-        )
+    create_obstacle(
+        STANDART_SIZE, STANDART_SIZE, "wall", (0, STANDART_SIZE * 9 + OFFSET)
+    )
+)
 objects.append(
-        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
-                        (0, STANDART_SIZE * 9 + OFFSET))
-        )
+    create_obstacle(
+        STANDART_SIZE, STANDART_SIZE, "wall", (STANDART_SIZE * 13, 0 + OFFSET)
+    )
+)
 objects.append(
-        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
-                        (STANDART_SIZE * 13, 0 + OFFSET))
-        )
-objects.append(
-        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
-                        (STANDART_SIZE * 13, STANDART_SIZE * 9 + OFFSET))
-        )
+    create_obstacle(
+        STANDART_SIZE,
+        STANDART_SIZE,
+        "wall",
+        (STANDART_SIZE * 13, STANDART_SIZE * 9 + OFFSET),
+    )
+)
 
 objects.append(
-        create_tank((STANDART_SIZE * 2, STANDART_SIZE + OFFSET), "enemy_tank",
-                    logic=standart_logic)
-        )
+    create_tank(
+        (STANDART_SIZE * 2, STANDART_SIZE + OFFSET), "enemy_tank", logic=standart_logic
+    )
+)
 objects[-1]["name"] = "enemy1"  # Adding tanks names N. Beliy s2604210
 
 objects.append(
-        create_tank((STANDART_SIZE * 11, STANDART_SIZE + OFFSET), "enemy_tank",
-                    logic=standart_logic)
-        )
+    create_tank(
+        (STANDART_SIZE * 11, STANDART_SIZE + OFFSET), "enemy_tank", logic=standart_logic
+    )
+)
 objects[-1]["name"] = "enemy2"  # Adding tanks names N. Beliy s2604210
 
-player = create_tank((STANDART_SIZE * 7, STANDART_SIZE * 8 + OFFSET),
-                     "main_tank", lives=3, maxHealth=6, 
-                     team=GREEN_TEAM,
-                     logic=user_control)
+player = create_tank(
+    (STANDART_SIZE * 7, STANDART_SIZE * 8 + OFFSET),
+    "main_tank",
+    lives=3,
+    maxHealth=6,
+    team=GREEN_TEAM,
+    logic=user_control,
+)
 player["name"] = "user"  # Adding tanks names N. Beliy s2604210
 player["health"]["value"] = 0  # No score adding for destroyng player tank
 objects.append(player)
 
-#block outside window to stop the player from going too far
-objects.append(
-    create_obstacle(1, windowSize[1], None,
-                    (-1, OFFSET))
-)
-objects.append(
-    create_obstacle(1, windowSize[1], None,
-                    (windowSize[0] + 1, OFFSET))
-)
-objects.append(
-    create_obstacle(windowSize[0], 1, None,
-                    (0, OFFSET -1))
-)
+# block outside window to stop the player from going too far
+objects.append(create_obstacle(1, windowSize[1], None, (-1, OFFSET)))
+objects.append(create_obstacle(1, windowSize[1], None, (windowSize[0] + 1, OFFSET)))
+objects.append(create_obstacle(windowSize[0], 1, None, (0, OFFSET - 1)))
 # End of S2601624, Lesquir, Jules
 
 #####################
@@ -1203,25 +1290,30 @@ mainWindow.fill(backgroundColor)
 time1 = pygame.time.Clock()
 
 running = True
+game_started = False
+level = 0
 
 while running:
     events = pygame.event.get()
     parseKeys(events)
+    if not game_started:
+        load_main_menu()
+    # if game already started - do actions with all objects
+    else:
+        mainWindow.fill(backgroundColor)
+        draw_score(mainWindow, player, score)
+        for i in range(len(objects)):
+            update_coundown(objects[i], time1)
+            applyLogic(i)
+            moveObject(i)
 
-    mainWindow.fill(backgroundColor)
-    draw_score(mainWindow, player, score)
-    for i in range(len(objects)):
-        update_coundown(objects[i], time1)
-        applyLogic(i)
-        moveObject(i)
-
-    for i in range(len(objects)):
-        draw_object(objects[i])
-    clean_objects()
+        for i in range(len(objects)):
+            draw_object(objects[i])
+        clean_objects()
 
     if any(e.type == pygame.QUIT for e in events):
         running = False
-        
+
     pygame.display.flip()
     time1.tick(50)
 
