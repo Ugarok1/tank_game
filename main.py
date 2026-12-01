@@ -31,7 +31,7 @@ S = 2
 W = 3
 
 # Bullets parameters
-BULLET_SPEED = 5
+BULLET_SPEED = 10
 BULLET_SIZE = 5
 
 #########################
@@ -869,7 +869,8 @@ time1 = pygame.time.Clock()
 running = True
 
 while running:
-    parseKeys(pygame.event.get())
+    events = pygame.event.get()
+    parseKeys(events)
 
     mainWindow.fill(backgroundColor)
     for i in range(len(objects)):
@@ -881,6 +882,9 @@ while running:
         draw_object(objects[i])
     clean_objects()
 
+    if any(e.type == pygame.QUIT for e in events):
+        running = False
+        
     pygame.display.flip()
     time1.tick(50)
 
