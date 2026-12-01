@@ -1130,8 +1130,10 @@ player = create_tank(
     logic=user_control,
 )
 
+player["name"] = "user"  # Adding tanks names N. Beliy s2604210
+player["health"]["value"] = 0  # No score adding for destroyng player tank
 
-# S2601624, Lesquir, Jules
+#S2601624, Lesquir, Jules
 def load_next_level():
     global current_level
     global objects
@@ -1246,23 +1248,32 @@ def level_0():
     objects[-1]["name"] = "enemy1"  # Adding tanks names N. Beliy s2604210
 
     objects.append(
-        create_tank(
-            (STANDART_SIZE * 11, STANDART_SIZE + OFFSET),
-            "enemy_tank",
-            logic=standart_logic,
-        )
-    )
+            create_tank((STANDART_SIZE * 11, STANDART_SIZE + OFFSET), "enemy_tank",
+                        logic=standart_logic)
+            )
+    player["position"]["rect"] = pygame.Rect((STANDART_SIZE * 7, STANDART_SIZE * 8), (STANDART_SIZE, STANDART_SIZE))
+    
     objects[-1]["name"] = "enemy2"  # Adding tanks names N. Beliy s2604210
 
-    player["name"] = "user"  # Adding tanks names N. Beliy s2604210
-    player["health"]["value"] = 0  # No score adding for destroyng player tank
     objects.append(player)
 
-    # block outside window to stop the player from going too far
-    objects.append(create_obstacle(1, windowSize[1], None, (-1, OFFSET)))
-    objects.append(create_obstacle(1, windowSize[1], None, (windowSize[0] + 1, OFFSET)))
-    objects.append(create_obstacle(windowSize[0], 1, None, (0, OFFSET - 1)))
-
+    #block outside window to stop the player from going too far
+    objects.append(
+        create_obstacle(1, windowSize[1], None,
+                        (-1, OFFSET))
+    )
+    objects.append(
+        create_obstacle(1, windowSize[1], None,
+                        (windowSize[0] + 1, OFFSET))
+    )
+    objects.append(
+        create_obstacle(windowSize[0], 1, None,
+                        (0, OFFSET -1))
+    )
+    objects.append(
+        create_obstacle(windowSize[0], 1, None,
+                        (0, windowSize[1] + 1))
+    )
 
 levels.append(level_0)
 
@@ -1298,12 +1309,298 @@ def level_1():
             STANDART_SIZE, STANDART_SIZE, "wall", (STANDART_SIZE * 7, OFFSET)
         )
     )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (0, STANDART_SIZE + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE, STANDART_SIZE + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 12, STANDART_SIZE + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 13, STANDART_SIZE + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 5, STANDART_SIZE * 3 + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 8, STANDART_SIZE * 3 + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (0, STANDART_SIZE * 4 + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 13, STANDART_SIZE * 4 + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (0, STANDART_SIZE * 5 + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 13, STANDART_SIZE * 5 + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 5, STANDART_SIZE * 6 + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 8, STANDART_SIZE * 6 + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (0, STANDART_SIZE * 8 + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE, STANDART_SIZE * 8 + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 12, STANDART_SIZE * 8 + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 13, STANDART_SIZE * 8 + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (0, STANDART_SIZE * 9 + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE, STANDART_SIZE * 9 + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 6, STANDART_SIZE * 9 + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 7, STANDART_SIZE * 9 + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 12, STANDART_SIZE * 9 + OFFSET))
+    )
+    objects.append(
+    create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 13, STANDART_SIZE * 9 + OFFSET))
+    )
+
+    objects.append(
+            create_tank((STANDART_SIZE * 5, OFFSET), "enemy_tank",
+                        logic=standart_logic)
+            )
+    objects[-1]["name"] = "enemy1"  # Adding tanks names N. Beliy s2604210
+
+    objects.append(
+            create_tank((STANDART_SIZE * 8, OFFSET), "enemy_tank",
+                        logic=standart_logic)
+            )
+    player["position"]["rect"] = pygame.Rect((STANDART_SIZE * 9, STANDART_SIZE * 3), (STANDART_SIZE, STANDART_SIZE))
+    
+    objects[-1]["name"] = "enemy2"  # Adding tanks names N. Beliy s2604210
+
+    objects.append(player)
+
+    #block outside window to stop the player from going too far
+    objects.append(
+        create_obstacle(1, windowSize[1], None,
+                        (-1, OFFSET))
+    )
+    objects.append(
+        create_obstacle(1, windowSize[1], None,
+                        (windowSize[0] + 1, OFFSET))
+    )
+    objects.append(
+        create_obstacle(windowSize[0], 1, None,
+                        (0, OFFSET -1))
+    )
+    objects.append(
+        create_obstacle(windowSize[0], 1, None,
+                        (0, windowSize[1] + 1))
+    )
+
+levels.append(level_1)
+
+def level_2():
+    #create the obstacles, (BLOCK_LENGHT, BLOCK_WICTH, "type", (x, y))
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 6, OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 7, OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 2, STANDART_SIZE + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 2, STANDART_SIZE + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 3, STANDART_SIZE + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 10, STANDART_SIZE + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 11, STANDART_SIZE + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 2, STANDART_SIZE * 2 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 3, STANDART_SIZE * 2 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 10, STANDART_SIZE * 2 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 11, STANDART_SIZE * 2 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 6, STANDART_SIZE * 3 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 7, STANDART_SIZE * 3 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 6, STANDART_SIZE * 4 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 7, STANDART_SIZE * 4 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 2, STANDART_SIZE * 5 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 3, STANDART_SIZE * 5 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 10, STANDART_SIZE * 5 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 11, STANDART_SIZE * 5 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 2, STANDART_SIZE * 6 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 3, STANDART_SIZE * 6 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 10, STANDART_SIZE * 6 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 11, STANDART_SIZE * 6 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 6, STANDART_SIZE * 7 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 7, STANDART_SIZE * 7 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 6, STANDART_SIZE * 8 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 7, STANDART_SIZE * 8 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 2, STANDART_SIZE * 9 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 3, STANDART_SIZE * 9 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 10, STANDART_SIZE * 9 + OFFSET))
+    )
+    objects.append(
+        create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall",
+                            (STANDART_SIZE * 11, STANDART_SIZE * 9 + OFFSET))
+    )
+
+    objects.append(
+            create_tank((0, OFFSET), "enemy_tank",
+                        logic=standart_logic)
+            )
+    objects[-1]["name"] = "enemy1"  # Adding tanks names N. Beliy s2604210
+
+    objects.append(
+            create_tank((STANDART_SIZE * 13, OFFSET), "enemy_tank",
+                        logic=standart_logic)
+            )
+    player["position"]["rect"] = pygame.Rect((STANDART_SIZE * 6, STANDART_SIZE * 6), (STANDART_SIZE, STANDART_SIZE))
+    
+    objects[-1]["name"] = "enemy2"  # Adding tanks names N. Beliy s2604210
+
+    objects.append(player)
+
+    #block outside window to stop the player from going too far
+    objects.append(
+        create_obstacle(1, windowSize[1], None,
+                        (-1, OFFSET))
+    )
+    objects.append(
+        create_obstacle(1, windowSize[1], None,
+                        (windowSize[0] + 1, OFFSET))
+    )
+    objects.append(
+        create_obstacle(windowSize[0], 1, None,
+                        (0, OFFSET -1))
+    )
+    objects.append(
+        create_obstacle(windowSize[0], 1, None,
+                        (0, windowSize[1] + 1))
+    )
+
+levels.append(level_2)
 
 
 ########
 # MENU #
 ########
-
 
 # S. Mykhailo S2601127
 def load_main_menu():
@@ -1361,8 +1658,6 @@ def pause():
         if keyPause in keys:
             keys.clear()
             pausing = False
-
-
 ####################
 # START GAME BLOCK #
 ####################
