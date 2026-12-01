@@ -1312,7 +1312,7 @@ def load_main_menu():
     Load main menu(draw main menu) and listen to pressed level keys. If level key is pressed, load level.
     """
     global game_started
-    global level
+    global current_level
     mainWindow.fill(backgroundColor)
     draw_text(
         mainWindow,
@@ -1331,7 +1331,7 @@ def load_main_menu():
     )
     draw_text(
         mainWindow,
-        f"CURRENT LEVEL: {level + 1}",
+        f"CURRENT LEVEL: {current_level + 1}",
         (windowSize[0] / 2, windowSize[1] / 2 - windowSize[1] / 18),
         FONT_SMALL,
         (0, 0, 0),
@@ -1363,7 +1363,6 @@ time1 = pygame.time.Clock()
 
 running = True
 game_started = False
-level = 0
 
 while running:
     events = pygame.event.get()
