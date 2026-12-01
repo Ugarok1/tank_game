@@ -731,7 +731,7 @@ def draw_score(window, player, score):
     if lives > 0:
         # Last marker is used also to show remaining hp
         pos[0] -= OFFSET
-        mainWindow.blit(sprite, pos, ((0, 0), (hp, OFFSET)))
+        mainWindow.blit(sprite, pos, ((0, 0), (OFFSET, hp)))
 
 ###################
 # ENEMY LOGIC(AI) #
