@@ -882,9 +882,10 @@ while running:
         draw_object(objects[i])
     clean_objects()
 
+    #S2601624, Lesquir, Jules (the "quit" part)
     if any(e.type == pygame.QUIT for e in events):
         running = False
-        
+
     pygame.display.flip()
     time1.tick(50)
 
