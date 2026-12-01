@@ -1,22 +1,23 @@
 # TODO
 
 ## High priority
- - [ ] Tanks AI
- - [ ] Sprites for obstacles
- - [ ] Sprites dictionary
- - [ ] Fix sizes of sprites
- - [ ] Setup battlefield + sizes
+ - [x] Tanks AI (to fix and improve) (Mykhailo)
+ - [x] Sprites for obstacles (Jules)
+ - [x] Fix sizes of sprites (Nikita)
+ - [x] Fix shooting at mouvement
+ - [x] Setup battlefield + sizes (Jules)
 
 ## Mid priority
+ - [x] Sprites dictionary (Nikita)
  - [ ] Bonuses
- - [ ] Scores
+ - [x] Scores
  - [ ] Visual for hurt, destructions
- - [ ] Visual for lives
- - [ ] Invulnerability after being hurt/destroyed + visual
+ - [x] Visual for lives
+ - [x] Invulnerability after being hurt/destroyed
  - [ ] Pause, quit and game over screens
 
 ## Low priority
- - [ ] Respown
+ - [ ] Respawn
  - [ ] Start game screen
  - [ ] Demo
  - [ ] Levels
