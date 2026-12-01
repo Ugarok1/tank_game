@@ -1,7 +1,7 @@
 # TODO
 
 ## High priority
- - [ ] Tanks AI (to fix and improve) (Mykhailo)
+ - [x] Tanks AI (to fix and improve) (Mykhailo)
  - [x] Sprites for obstacles (Jules)
  - [x] Fix sizes of sprites (Nikita)
  - [x] Fix shooting at mouvement
