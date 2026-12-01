@@ -545,7 +545,14 @@ def draw_object(obj):
     elif obj["type"] == "tank" or obj["type"] == "bullet":
         image = obj["position"]["sprite"].convert_alpha(mainWindow)
         image = pygame.transform.rotate(image, -90 * obj["position"]["direction"])
-        mainWindow.blit(image, obj["position"]["rect"].topleft)
+        timeout = obj["health"].get("timeout", 0)
+        if timeout <= 0:
+            mainWindow.blit(image, obj["position"]["rect"].topleft)
+        else:
+            frames = int(timeout * 50)
+            # Blink every 5 frames
+            if (frames // 5) % 2:
+                mainWindow.blit(image, obj["position"]["rect"].topleft)
 
     else:
         image = obj["position"]["sprite"].convert_alpha(mainWindow)
