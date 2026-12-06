@@ -71,7 +71,7 @@ STANDART_RELOAD_SPEED = 2
 STANDART_HEALTH = 5
 
 # Bullets parameters
-BULLET_SPEED = STANDART_SPEED + 5
+BULLET_SPEED = STANDART_SPEED * 2 + 4
 BULLET_SIZE = 10
 
 # N. Beliy s2604210
@@ -1918,7 +1918,7 @@ while running:
     else:
         if keyPause in keys:
             pause()
-        mainWindow.fill(backgroundColor)
+        mainWindow.fill(game_bg_color)
         draw_score(mainWindow, player, score)
         for i in range(len(objects)):
             update_coundown(objects[i], time1)
