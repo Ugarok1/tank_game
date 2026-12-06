@@ -452,6 +452,8 @@ def create_tank(
     ---
         tank object
     """
+    global current_level
+    global levels
     turret = {
         "direction": 0,
         "reload": reloadSpeed,
@@ -469,7 +471,12 @@ def create_tank(
 
     # N. Beliy s2604210: Added "value" entry which depicts the score increase
     # when object is destroyed
-    lives = {"hp": maxHealth, "max_hp": maxHealth, "lives": lives, "value": 1}
+    lives = {
+        "hp": maxHealth + current_level // len(levels),
+        "max_hp": maxHealth + current_level // len(levels),
+        "lives": lives,
+        "value": 1,
+    }
     mouvement = {"speed": 0, "max_speed": speed}
     object = {
         "position": position,
@@ -712,6 +719,7 @@ def clean_objects():
     """
     global objects
     global score
+    global current_level
     for i in range(len(objects)):
         health = objects[i].get("health")
         if health is not None:
@@ -719,7 +727,7 @@ def clean_objects():
                 if objects[i]["health"]["lives"] > 0:
                     objects[i]["health"]["lives"] -= 1
                     objects[i]["health"]["hp"] = objects[i]["health"]["max_hp"]
-                    score += objects[i]["health"]["value"]
+                    score += objects[i]["health"]["value"] * current_level
                 # N. Beliy s2604210
                 # Added invulnerability time after loss of a life
                 health["timeout"] = INVUL_RESPAWN
@@ -1138,32 +1146,20 @@ def tank_logic(obj):
 # Load levels      #
 ####################
 
-player = create_tank(
-    (STANDART_SIZE * 7, STANDART_SIZE * 8 + OFFSET),
-    "main_tank",
-    lives=2,
-    maxHealth=6,
-    team=GREEN_TEAM,
-    speed=STANDART_SPEED * 2,
-    logic=user_control,
-)
-
-player["name"] = "user"  # Adding tanks names N. Beliy s2604210
-player["health"]["value"] = 0  # No score adding for destroyng player tank
-
 
 # S2601624, Lesquir, Jules
 def load_next_level():
     global current_level
     global objects
+    global player
     objects = []
-    levels[current_level]()
+    levels[current_level % len(levels)]()
     current_level = current_level + 1
-    if current_level >= len(levels):
-        current_level = 0
+    player["health"]["lives"] += 1
 
 
 def level_0():
+    global player
     # create the obstacles, (BLOCK_LENGHT, BLOCK_WICTH, "type", (x, y))
     objects.append(
         create_obstacle(
@@ -1292,6 +1288,7 @@ levels.append(level_0)
 
 
 def level_1():
+    global player
     # create the obstacles, (BLOCK_LENGHT, BLOCK_WICTH, "type", (x, y))
     objects.append(create_obstacle(STANDART_SIZE, STANDART_SIZE, "wall", (0, OFFSET)))
     objects.append(
@@ -1511,6 +1508,7 @@ levels.append(level_1)
 
 
 def level_2():
+    global player
     # create the obstacles, (BLOCK_LENGHT, BLOCK_WICTH, "type", (x, y))
     objects.append(
         create_obstacle(
@@ -1779,6 +1777,18 @@ def level_2():
 levels.append(level_2)
 
 
+player = create_tank(
+    (STANDART_SIZE * 7, STANDART_SIZE * 8 + OFFSET),
+    "main_tank",
+    lives=2,
+    maxHealth=STANDART_HEALTH + 1,
+    team=GREEN_TEAM,
+    speed=STANDART_SPEED * 2,
+    logic=user_control,
+)
+
+player["name"] = "user"  # Adding tanks names N. Beliy s2604210
+player["health"]["value"] = 0  # No score adding for destroyng player tank
 ########
 # MENU #
 ########
@@ -1853,6 +1863,7 @@ def load_loose_screen():
     global current_level
     global loose_screen
     global player
+    global score
     mainWindow.fill(backgroundColor)
     draw_text(
         mainWindow,
@@ -1863,8 +1874,16 @@ def load_loose_screen():
     )
     draw_text(
         mainWindow,
+        f"YOUR FINAL SCORE: {score}",
+        (windowSize[0] / 2, windowSize[1] / 2 - windowSize[1] / 8),
+        FONT_SMALL,
+        (0, 0, 0),
+        adjust="E",
+    )
+    draw_text(
+        mainWindow,
         "PRESS SPACE TO START NEW GAME",
-        (windowSize[0] / 2, windowSize[1] / 2 - windowSize[1] / 10),
+        (windowSize[0] / 2, windowSize[1] / 2 - windowSize[1] / 13),
         FONT_SMALL,
         (0, 0, 0),
         adjust="E",
