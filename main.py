@@ -919,6 +919,7 @@ def do_attack(obj, enemy, behaviour="standart"):
         tank        - like suicide, but also shoot when aligned
     """
     position = obj.get("position")
+    old_direction = position.get("direction")
     mouvement = obj.get("mouvement")
     enemy_position = enemy.get("position")
 
@@ -992,7 +993,7 @@ def do_attack(obj, enemy, behaviour="standart"):
 
         if sniper_retreat_rules and near[direction] is not None:
             mouvement["speed"] = 0
-            position["direction"] = (direction + 2) % 4
+            direction = (direction + 2) % 4
             need_to_shoot = True
 
         # if not sniper while retreating meet obstacle
@@ -1024,7 +1025,7 @@ def do_attack(obj, enemy, behaviour="standart"):
 
                 # chosen is None only if both preffered directions are blocked by an obstacle
                 if chosen is not None:
-                    position["direction"] = chosen
+                    direction = chosen
                     # append new characteristic to tank named countdown
                     # needed to move number of times on prefer direction to prevent stuck of tank
                     countdown_to_apply = {
@@ -1037,16 +1038,22 @@ def do_attack(obj, enemy, behaviour="standart"):
                 else:
                     # move in opposite of current direction if both sides are blocked by obstacle
                     # case when all 4 directions is impossible so no need to handle it
-                    position["direction"] = (direction + 2) % 4
+                    direction = (direction + 2) % 4
                     need_to_shoot = False
             else:
                 countdown["iteration_number"] -= 1
-                position["direction"] = countdown["direction"]
+                direction = countdown["direction"]
                 need_to_shoot = False
                 if countdown["iteration_number"] <= 0:
                     # remove countdown characteristic from object if moved enough times to preffered direction
                     del obj["countdown"]
 
+    # save old direction for limiting shoot after changing direction
+    old_direction = obj.get("position").get("direction")
+    obj["position"]["direction"] = direction
+    # don't allow to shoot 1 second after direction change
+    if old_direction != direction:
+        obj["turrets"]["timeout"] = 3
     # shoot only if need to shoot and behaviour that have a gun (only suicide)
     if need_to_shoot and behaviour != "suicide":
         shoot(obj)
