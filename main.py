@@ -9,7 +9,7 @@ import time
 
 # N. Beliy s2604210
 # Global switch to turn on/off object frames and extra messages
-DEBUG = False
+DEBUG = True
 
 backgroundColor = (0, 191, 200)
 game_bg_color = (194, 178, 128)
@@ -442,7 +442,7 @@ def create_tank(
         basePosition: initial position ([int,int])
         size: size of tank (int)
         sprite: sprite of tank
-        maxHealth: hp maximum de tank
+        maxHealth: max hp of tank
         lives: number of lives
         team: team of the tank
         speed: speed of the tank
@@ -454,6 +454,10 @@ def create_tank(
     """
     global current_level
     global levels
+    # if health was chosen manually don't apply level multiplier
+    if maxHealth == STANDART_HEALTH:
+        maxHealth = maxHealth + current_level // len(levels)
+
     turret = {
         "direction": 0,
         "reload": reloadSpeed,
@@ -472,8 +476,8 @@ def create_tank(
     # N. Beliy s2604210: Added "value" entry which depicts the score increase
     # when object is destroyed
     lives = {
-        "hp": maxHealth + current_level // len(levels),
-        "max_hp": maxHealth + current_level // len(levels),
+        "hp": maxHealth,
+        "max_hp": maxHealth,
         "lives": lives,
         "value": 1,
     }
@@ -1008,6 +1012,7 @@ def do_attack(obj, enemy, behaviour="standart"):
         near = awarness(obj, 10)
         ahead = near[direction]
 
+        # don't bypass obstacles for retreating sniper
         if sniper_retreat_rules and near[direction] is not None:
             mouvement["speed"] = 0
             direction = (direction + 2) % 4
@@ -1094,6 +1099,8 @@ def logic(obj, behaviour):
         tank        - like suicide, but also shoot when aligned
     """
     center = obj["position"]["rect"].center
+    need_attack = False
+    # search for enemy to attack
     for enemy in objects:
         if enemy is None or enemy["type"] != "tank" or enemy["team"] == obj["team"]:
             # skip loop with wrong enemy target
@@ -1104,6 +1111,7 @@ def logic(obj, behaviour):
             enemy_center[1] - center[1]
         ) ** 2
         blocked = False
+        # check for blocking obstacles
         for obstacle in objects:
             if (
                 obstacle is not None
@@ -1111,15 +1119,20 @@ def logic(obj, behaviour):
                 and obstacle["position"]["rect"].clipline(center, enemy_center)
             ):
                 blocked = True
+                break
 
         if (
             (distance <= STANDART_VISION_DISTANCE and not blocked)
             if behaviour != "sniper"
             else distance <= STANDART_SNIPER_VISION_DISTANCE and not blocked
         ):
-            do_attack(obj, enemy, behaviour)
-        else:
-            do_wander(obj)
+            need_attack = True
+            attacked_object = enemy
+            break
+    if need_attack:
+        do_attack(obj, attacked_object, behaviour)
+    else:
+        do_wander(obj)
 
 
 # S. Mykhailo S2601127
@@ -1269,11 +1282,35 @@ def level_0():
             logic=standart_logic,
         )
     )
+
     player["position"]["rect"] = pygame.Rect(
         (STANDART_SIZE * 7, STANDART_SIZE * 8), (STANDART_SIZE, STANDART_SIZE)
     )
 
+    objects.append(
+        create_tank(
+            (STANDART_SIZE * 5, STANDART_SIZE * 8),
+            "main_tank",
+            team=GREEN_TEAM,
+            logic=standart_logic,
+        )
+    )
+
     objects[-1]["name"] = "enemy2"  # Adding tanks names N. Beliy s2604210
+
+    tmp = current_level // len(levels)
+    while tmp > 0:
+        tmp -= 1
+        objects.append(
+            create_tank(
+                (STANDART_SIZE * 11, STANDART_SIZE + OFFSET + STANDART_SIZE * 2),
+                size=int(STANDART_SIZE / 2),
+                maxHealth=1,
+                sprite="enemy_tank",
+                speed=STANDART_SPEED * 2,
+                logic=suicide_logic,
+            )
+        )
 
     objects.append(player)
 
@@ -1494,6 +1531,20 @@ def level_1():
     )
 
     objects[-1]["name"] = "enemy2"  # Adding tanks names N. Beliy s2604210
+
+    tmp = current_level // len(levels)
+    while tmp > 0:
+        tmp -= 1
+        objects.append(
+            create_tank(
+                (STANDART_SIZE * 8, OFFSET + STANDART_SIZE * 2),
+                size=int(STANDART_SIZE / 2),
+                maxHealth=1,
+                speed=STANDART_SPEED * 2,
+                sprite="enemy_tank",
+                logic=suicide_logic,
+            )
+        )
 
     objects.append(player)
 
@@ -1764,6 +1815,20 @@ def level_2():
     )
 
     objects[-1]["name"] = "enemy2"  # Adding tanks names N. Beliy s2604210
+
+    tmp = current_level // len(levels)
+    while tmp > 0:
+        tmp -= 1
+        objects.append(
+            create_tank(
+                (STANDART_SIZE * 13, OFFSET + STANDART_SIZE * 2),
+                size=int(STANDART_SIZE / 2),
+                maxHealth=1,
+                sprite="enemy_tank",
+                speed=STANDART_SPEED * 2,
+                logic=suicide_logic,
+            )
+        )
 
     objects.append(player)
 
