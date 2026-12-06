@@ -12,6 +12,7 @@ import time
 DEBUG = False
 
 backgroundColor = (0, 191, 200)
+game_bg_color = (194, 178, 128)
 textColor = (255, 255, 255)
 
 
@@ -105,7 +106,7 @@ bonuses = []  # List of not-activated bonuses
 score = 0  # Current score
 player = None  # Reference to the player
 # S2601624, Lesquir, Jules
-current_level = 2  # level that will be played
+current_level = 0  # level that will be played
 levels = []  # list of levels
 
 keys = set()
@@ -687,10 +688,21 @@ def check_end():
     Check if all enemies are destroyed and change global game started variable to false if no enemy found.
     """
     global game_started
+    global loose_screen
+    found_player = False
+    found_enemy = False
     for obj in objects:
+        # find player
+        if obj.get("team") == GREEN_TEAM:
+            found_player = True
+        # find enemy
         if obj.get("team") == RED_TEAM:
-            return
-    game_started = False
+            found_enemy = True
+    if not found_player:
+        loose_screen = True
+        return
+    # game started when enemy exist
+    game_started = found_enemy
 
 
 # S. Mykhailo S2601127
@@ -919,7 +931,6 @@ def do_attack(obj, enemy, behaviour="standart"):
         tank        - like suicide, but also shoot when aligned
     """
     position = obj.get("position")
-    old_direction = position.get("direction")
     mouvement = obj.get("mouvement")
     enemy_position = enemy.get("position")
 
@@ -962,9 +973,7 @@ def do_attack(obj, enemy, behaviour="standart"):
         direction = (direction + 2) % 4
         need_to_shoot = False
 
-    # apply vars defined earlier
-    # behaviours of type tank and suicide are managed automatically, by not applying standart and sniper logics.
-    position["direction"] = direction
+    # tank, cases when need to stop defined in stop block
     mouvement["speed"] = mouvement["max_speed"]
 
     # STOP block:
@@ -1053,7 +1062,7 @@ def do_attack(obj, enemy, behaviour="standart"):
     obj["position"]["direction"] = direction
     # don't allow to shoot 1 second after direction change
     if old_direction != direction:
-        obj["turrets"]["timeout"] = 3
+        obj["turrets"]["timeout"] = 1
     # shoot only if need to shoot and behaviour that have a gun (only suicide)
     if need_to_shoot and behaviour != "suicide":
         shoot(obj)
@@ -1132,7 +1141,7 @@ def tank_logic(obj):
 player = create_tank(
     (STANDART_SIZE * 7, STANDART_SIZE * 8 + OFFSET),
     "main_tank",
-    lives=3,
+    lives=2,
     maxHealth=6,
     team=GREEN_TEAM,
     speed=STANDART_SPEED * 2,
@@ -1836,6 +1845,47 @@ def pause():
             pausing = False
 
 
+def load_loose_screen():
+    """
+    Load loose screen.
+    """
+    global game_started
+    global current_level
+    global loose_screen
+    global player
+    mainWindow.fill(backgroundColor)
+    draw_text(
+        mainWindow,
+        "YOU DIED",
+        (windowSize[0] / 2, windowSize[1] / 2 - windowSize[1] / 4),
+        FONT_BIG,
+        (0, 0, 0),
+    )
+    draw_text(
+        mainWindow,
+        "PRESS SPACE TO START NEW GAME",
+        (windowSize[0] / 2, windowSize[1] / 2 - windowSize[1] / 10),
+        FONT_SMALL,
+        (0, 0, 0),
+        adjust="E",
+    )
+    if keySpace in keys:
+        # remove key space
+        keys.discard(keySpace)
+        loose_screen = False
+        game_started = False
+        current_level = 0
+        player = create_tank(
+            (STANDART_SIZE * 7, STANDART_SIZE * 8 + OFFSET),
+            "main_tank",
+            lives=1,
+            maxHealth=6,
+            team=GREEN_TEAM,
+            speed=STANDART_SPEED * 2,
+            logic=user_control,
+        )
+
+
 ####################
 # START GAME BLOCK #
 ####################
@@ -1855,11 +1905,14 @@ time1 = pygame.time.Clock()
 
 running = True
 game_started = False
+loose_screen = False
 
 while running:
     events = pygame.event.get()
     parseKeys(events)
-    if not game_started:
+    if loose_screen:
+        load_loose_screen()
+    elif not game_started:
         load_main_menu()
     # if game already started - do actions with all objects
     else:
