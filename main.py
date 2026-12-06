@@ -9,7 +9,7 @@ import time
 
 # N. Beliy s2604210
 # Global switch to turn on/off object frames and extra messages
-DEBUG = True
+DEBUG = False
 
 backgroundColor = (0, 191, 200)
 game_bg_color = (194, 178, 128)
@@ -91,12 +91,14 @@ INVUL_RESPAWN = 5  # After loosing life
 
 # logic
 STANDART_RANDOM = 140  # value defines how frequently enemy tanks change their direction ; Bigger number - rare changes
+STANDART_TIMEOUT_IT_NB = 10  # value how long AI tanks would move to bypass an obstacle ; Useful if change size and not too small speed to bypass obstacle
+
 STANDART_VISION_DISTANCE = 120000  # in px^2 for not running sqrt in loop
 STANDART_SNIPER_VISION_DISTANCE = STANDART_VISION_DISTANCE * 2
-STANDART_AIM_DISTANCE = 10
+STANDART_AIM_DISTANCE = 5
 STANDART_STOP_DISTANCE = 180
 STANDART_SNIPER_RETREAT_DISTANCE = 260
-STANDART_SNIPER_STOP_DISTANCE = 380
+STANDART_SNIPER_STOP_DISTANCE = 480
 
 #########################
 # Global object holders #
@@ -953,9 +955,17 @@ def do_attack(obj, enemy, behaviour="standart"):
     distance_y = enemy_rect.centery - my_rect.centery
 
     need_to_shoot = False
+    # STRUCTURE OF FUNCTION #
+    # 1) Identify best direction to move
+    # 2) Identify move or not
+    # 3) If move and selected direction meet obstacle bypass obstacle
+
     # place direction toward enemy
     # abs(x) is same as |x| in math
+
+    # axe_distance var to stock selected movement axis
     axe_distance = None
+    # 1) Identify best direction to move
     # chose most efficient axis
     if abs(distance_x) <= abs(distance_y):
         # distance on most efficient axis should be less then aim distance to move directly in direction of enemy. If moving directly to enemy, object shoot
@@ -981,6 +991,7 @@ def do_attack(obj, enemy, behaviour="standart"):
         and abs(axe_distance) < STANDART_SNIPER_RETREAT_DISTANCE
     )
 
+    # move in oposite direction from enemy if sniper retreat rules are completed
     if sniper_retreat_rules:
         direction = (direction + 2) % 4
         need_to_shoot = False
@@ -988,7 +999,7 @@ def do_attack(obj, enemy, behaviour="standart"):
     # tank, cases when need to stop defined in stop block
     mouvement["speed"] = mouvement["max_speed"]
 
-    # STOP block:
+    # 2) Identify move or not
     # stop if close enough to enemy only for sniper
     if (
         behaviour == "sniper"
@@ -1006,11 +1017,14 @@ def do_attack(obj, enemy, behaviour="standart"):
     ):
         mouvement["speed"] = 0
 
-    # BYPASS OBSTACLE
+    # 3) Bypass obstacles
     # don't do in case tank need just stay and shoot
     if mouvement["speed"] != 0:
         near = awarness(obj, 10)
         ahead = near[direction]
+
+        # specially added key for tank object
+        countdown = obj.get("countdown")
 
         # don't bypass obstacles for retreating sniper
         if sniper_retreat_rules and near[direction] is not None:
@@ -1018,57 +1032,62 @@ def do_attack(obj, enemy, behaviour="standart"):
             direction = (direction + 2) % 4
             need_to_shoot = True
 
-        # if not sniper while retreating meet obstacle
+        # countdown is dictionary with old direction and number of iteration need to repeat
+        # was added to prevent stuck
+        elif countdown is not None:
+            countdown["iteration_number"] -= 1
+            direction = countdown["direction"]
+            need_to_shoot = False
+            if countdown["iteration_number"] <= 0:
+                # remove countdown characteristic from object if moved enough times to preffered direction
+                del obj["countdown"]
+
+        # bypass if in direction meet obstacle or friendly tank
         elif ahead is not None and (
             ahead["type"] == "obstacle"
-            or (ahead["type"] == obj.get("team") and ahead["type"] == "tank")
+            or (ahead["team"] == obj.get("team") and ahead["type"] == "tank")
         ):
-            # Pick a perpendicular detour that stays as close as possible to enemy
+            print("ENEMY AHEAD")
             if direction in (N, S):
                 preferred_direction = E if distance_x > 0 else W
                 # opposite to prefered direction and prefered direction itself
-                direction_pull = [preferred_direction, (preferred_direction + 2) % 4]
+                direction_pull = [
+                    preferred_direction,
+                    (preferred_direction + 2) % 4,
+                ]
             else:
                 preferred_direction = S if distance_y > 0 else N
                 # opposite to prefered direction and prefered direction itself
-                direction_pull = [preferred_direction, (preferred_direction + 2) % 4]
+                direction_pull = [
+                    preferred_direction,
+                    (preferred_direction + 2) % 4,
+                ]
 
-            # specially added key for tank object
-            countdown = obj.get("countdown")
-            # if countdown key wasn't added to object yet
-            if countdown is None:
-                chosen = None
-                # chose not blocked direction between 2 preffered directions (preferred_direction and opposite)
-                for dir in direction_pull:
-                    blocking = near[dir]
-                    if blocking is None or blocking["type"] != "obstacle":
-                        chosen = dir
-                        break
+            chosen = None
+            # chose first not blocked direction between 2 preffered directions (preferred_direction and opposite)
+            for dir in direction_pull:
+                blocking = near[dir]
+                if blocking is None or blocking["type"] != "obstacle":
+                    chosen = dir
+                    break
 
-                # chosen is None only if both preffered directions are blocked by an obstacle
-                if chosen is not None:
-                    direction = chosen
-                    # append new characteristic to tank named countdown
-                    # needed to move number of times on prefer direction to prevent stuck of tank
-                    countdown_to_apply = {
-                        # iteration_number means how many times apply chosen mouvement
-                        "iteration_number": 16,
-                        "direction": chosen,
-                    }
-                    obj["countdown"] = countdown_to_apply
-                    need_to_shoot = False
-                else:
-                    # move in opposite of current direction if both sides are blocked by obstacle
-                    # case when all 4 directions is impossible so no need to handle it
-                    direction = (direction + 2) % 4
-                    need_to_shoot = False
-            else:
-                countdown["iteration_number"] -= 1
-                direction = countdown["direction"]
+            # chosen is None only if both preffered directions are blocked by an obstacle
+            if chosen is not None:
+                direction = chosen
+                # append new characteristic to tank named countdown
+                # needed to move number of times on prefer direction to prevent stuck of tank
+                countdown_to_apply = {
+                    # iteration_number means how many times apply chosen mouvement
+                    "iteration_number": STANDART_TIMEOUT_IT_NB,
+                    "direction": chosen,
+                }
+                obj["countdown"] = countdown_to_apply
                 need_to_shoot = False
-                if countdown["iteration_number"] <= 0:
-                    # remove countdown characteristic from object if moved enough times to preffered direction
-                    del obj["countdown"]
+            else:
+                # move in opposite of current direction if both sides are blocked by obstacle
+                # case when all 4 directions is impossible so no need to handle it
+                direction = (direction + 2) % 4
+                need_to_shoot = False
 
     # save old direction for limiting shoot after changing direction
     old_direction = obj.get("position").get("direction")
@@ -1546,6 +1565,14 @@ def level_1():
             )
         )
 
+    objects.append(
+        create_tank(
+            (STANDART_SIZE * 2, STANDART_SIZE * 9),
+            "main_tank",
+            team=GREEN_TEAM,
+            logic=sniper_logic,
+        )
+    )
     objects.append(player)
 
     # block outside window to stop the player from going too far
