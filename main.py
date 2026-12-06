@@ -82,6 +82,8 @@ SPRITES = {
     "main_tank": pygame.image.load("images/main_tank.png"),
     "wall": pygame.image.load("images/wall.png"),
     "bullet": pygame.image.load("images/bullet2.png"),
+    "kamikaze": pygame.image.load("images/kamikaze.png"),
+    "factory": pygame.image.load("images/factory.png"),
 }
 
 # N. Beliy s2604210
@@ -91,13 +93,15 @@ INVUL_RESPAWN = 5  # After loosing life
 
 # logic
 STANDART_RANDOM = 140  # value defines how frequently enemy tanks change their direction ; Bigger number - rare changes
-STANDART_TIMEOUT_IT_NB = 10  # value how long AI tanks would move to bypass an obstacle ; Useful if change size and not too small speed to bypass obstacle
+STANDART_TIMEOUT_IT_NB = 20  # value how long AI tanks would move to bypass an obstacle ; Useful if change size and not too small speed to bypass obstacle
 
-STANDART_VISION_DISTANCE = 120000  # in px^2 for not running sqrt in loop
-STANDART_SNIPER_VISION_DISTANCE = STANDART_VISION_DISTANCE * 2
+STANDART_KAMIKAZE_PRODUCT_TIME = 10  # 10 seconds to produce new kamikaze drone
+
+STANDART_VISION_DISTANCE = 90000  # in px^2 for not running sqrt in loop
+STANDART_SNIPER_VISION_DISTANCE = STANDART_VISION_DISTANCE * 3
 STANDART_AIM_DISTANCE = 5
 STANDART_STOP_DISTANCE = 180
-STANDART_SNIPER_RETREAT_DISTANCE = 260
+STANDART_SNIPER_RETREAT_DISTANCE = 360
 STANDART_SNIPER_STOP_DISTANCE = 480
 
 #########################
@@ -493,6 +497,105 @@ def create_tank(
         "bonuses": None,
         "team": team,
         "type": "tank",
+        "name": "",
+    }
+    return object
+
+
+# M. Sutyrin S2601127
+def create_kamikaze(
+    basePosition,
+    size=STANDART_SIZE // 2,
+    maxHealth=1,
+    lives=1,
+    team=RED_TEAM,
+    speed=int(STANDART_SPEED * 1.5),
+):
+    """
+    Create kamikaze object.
+
+    Parameters:
+    ---
+        basePosition: initial position ([int,int])
+        size: size of object(int)
+        maxHealth: max hp of object
+        lives: number of lives
+        team: team of the object
+        speed: speed of the object
+        reloadSpeed: number of seconds object need to shoot again
+        logc: function of logic
+    Returns:
+    ---
+        kamikaze object
+    """
+    object = create_tank(
+        basePosition,
+        size=size,
+        maxHealth=maxHealth,
+        sprite="kamikaze",
+        lives=lives,
+        team=team,
+        speed=speed,
+        logic=kamikaze_logic,
+    )
+    return object
+
+
+# M. Sutyrin S2601127
+def create_factory(
+    basePosition,
+    size=STANDART_SIZE,
+    maxHealth=STANDART_HEALTH,
+    lives=1,
+    team=RED_TEAM,
+    reload_speed=STANDART_KAMIKAZE_PRODUCT_TIME,
+):
+    """
+    Create kamikaze factory object.
+
+    Parameters:
+    ---
+        basePosition: initial position ([int,int])
+        size: size of object(int)
+        maxHealth: max hp of object
+        lives: number of lives
+        team: team of the object
+        reloadSpeed: number of seconds object need to shoot again
+    Returns:
+    ---
+        kamikaze factory object
+    """
+    sprite = SPRITES["factory"]
+    sprite = pygame.transform.scale(sprite, (size, size))
+    position = {
+        "rect": pygame.Rect(basePosition, (size, size)),
+        "direction": 0,
+        "sprite": sprite,
+        "size": size,
+    }
+
+    # N. Beliy s2604210: Added "value" entry which depicts the score increase
+    # when object is destroyed
+    lives = {
+        "hp": maxHealth,
+        "max_hp": maxHealth,
+        "lives": lives,
+        "value": 2,
+    }
+    turret = {
+        "direction": 0,
+        "reload": STANDART_KAMIKAZE_PRODUCT_TIME,
+        "timeout": 0,
+    }
+    object = {
+        "position": position,
+        "health": lives,
+        "mouvement": None,
+        "logic": factory_logic,
+        "turrets": turret,
+        "bonuses": None,
+        "team": team,
+        "type": "tank",  # leave tank because possible logic bugs
         "name": "",
     }
     return object
@@ -1047,7 +1150,6 @@ def do_attack(obj, enemy, behaviour="standart"):
             ahead["type"] == "obstacle"
             or (ahead["team"] == obj.get("team") and ahead["type"] == "tank")
         ):
-            print("ENEMY AHEAD")
             if direction in (N, S):
                 preferred_direction = E if distance_x > 0 else W
                 # opposite to prefered direction and prefered direction itself
@@ -1165,13 +1267,30 @@ def sniper_logic(obj):
 
 
 # S. Mykhailo S2601127
-def suicide_logic(obj):
+def kamikaze_logic(obj):
     logic(obj, "suicide")
 
 
 # S. Mykhailo S2601127
 def tank_logic(obj):
     logic(obj, "tank")
+
+
+def factory_logic(obj):
+    """
+    Create new kamikaze under factory as soon as reload.
+    Parameters:
+        obj: factory to apply logic
+    """
+    timeout = obj.get("turrets").get("timeout")
+    factory_center = obj.get("position").get("rect").center
+    factory_height = obj.get("position").get("rect").height
+    if timeout > 0:
+        return
+    objects.append(
+        create_kamikaze((factory_center[0], factory_center[1] + factory_height))
+    )
+    obj["turrets"]["timeout"] = obj["turrets"]["reload"]
 
 
 ####################
@@ -1289,16 +1408,29 @@ def level_0():
         create_tank(
             (STANDART_SIZE * 2, STANDART_SIZE + OFFSET),
             "enemy_tank",
-            logic=standart_logic,
+            logic=sniper_logic,
         )
     )
-    objects[-1]["name"] = "enemy1"  # Adding tanks names N. Beliy s2604210
 
     objects.append(
         create_tank(
-            (STANDART_SIZE * 11, STANDART_SIZE + OFFSET),
+            (STANDART_SIZE * 1, STANDART_SIZE + OFFSET),
             "enemy_tank",
-            logic=standart_logic,
+            logic=sniper_logic,
+        )
+    )
+
+    objects.append(
+        create_tank(
+            (STANDART_SIZE * 2, STANDART_SIZE + OFFSET),
+            "enemy_tank",
+            logic=sniper_logic,
+        )
+    )
+
+    objects.append(
+        create_factory(
+            (STANDART_SIZE * 10, STANDART_SIZE * 2 + OFFSET),
         )
     )
 
@@ -1315,8 +1447,6 @@ def level_0():
         )
     )
 
-    objects[-1]["name"] = "enemy2"  # Adding tanks names N. Beliy s2604210
-
     tmp = current_level // len(levels)
     while tmp > 0:
         tmp -= 1
@@ -1325,9 +1455,9 @@ def level_0():
                 (STANDART_SIZE * 11, STANDART_SIZE + OFFSET + STANDART_SIZE * 2),
                 size=int(STANDART_SIZE / 2),
                 maxHealth=1,
-                sprite="enemy_tank",
+                sprite="kamikaze",
                 speed=STANDART_SPEED * 2,
-                logic=suicide_logic,
+                logic=tank_logic,
             )
         )
 
@@ -1540,6 +1670,8 @@ def level_1():
     objects.append(
         create_tank((STANDART_SIZE * 5, OFFSET), "enemy_tank", logic=standart_logic)
     )
+    objects.append(create_factory((STANDART_SIZE * 4, OFFSET)))
+    objects.append(create_factory((STANDART_SIZE * 3, OFFSET)))
     objects[-1]["name"] = "enemy1"  # Adding tanks names N. Beliy s2604210
 
     objects.append(
@@ -1561,7 +1693,7 @@ def level_1():
                 maxHealth=1,
                 speed=STANDART_SPEED * 2,
                 sprite="enemy_tank",
-                logic=suicide_logic,
+                logic=standart_logic,
             )
         )
 
@@ -1570,7 +1702,7 @@ def level_1():
             (STANDART_SIZE * 2, STANDART_SIZE * 9),
             "main_tank",
             team=GREEN_TEAM,
-            logic=sniper_logic,
+            logic=standart_logic,
         )
     )
     objects.append(player)
@@ -1831,17 +1963,28 @@ def level_2():
         )
     )
 
-    objects.append(create_tank((0, OFFSET), "enemy_tank", logic=standart_logic))
+    objects.append(create_tank((0, OFFSET), "enemy_tank", logic=sniper_logic))
     objects[-1]["name"] = "enemy1"  # Adding tanks names N. Beliy s2604210
 
     objects.append(
-        create_tank((STANDART_SIZE * 13, OFFSET), "enemy_tank", logic=standart_logic)
+        create_tank((STANDART_SIZE * 13, OFFSET), "enemy_tank", logic=sniper_logic)
     )
+
+    objects.append(create_factory((STANDART_SIZE * 13, STANDART_SIZE * 6)))
+
     player["position"]["rect"] = pygame.Rect(
         (STANDART_SIZE * 6, STANDART_SIZE * 6), (STANDART_SIZE, STANDART_SIZE)
     )
 
-    objects[-1]["name"] = "enemy2"  # Adding tanks names N. Beliy s2604210
+    objects.append(
+        create_tank(
+            (STANDART_SIZE * 5, STANDART_SIZE * 6),
+            "main_tank",
+            team=GREEN_TEAM,
+            maxHealth=STANDART_HEALTH + current_level // 2,
+            logic=tank_logic,
+        )
+    )
 
     tmp = current_level // len(levels)
     while tmp > 0:
@@ -1853,7 +1996,7 @@ def level_2():
                 maxHealth=1,
                 sprite="enemy_tank",
                 speed=STANDART_SPEED * 2,
-                logic=suicide_logic,
+                logic=standart_logic,
             )
         )
 
@@ -1876,6 +2019,7 @@ player = create_tank(
     maxHealth=STANDART_HEALTH + 1,
     team=GREEN_TEAM,
     speed=STANDART_SPEED * 2,
+    reloadSpeed=STANDART_RELOAD_SPEED // 2,
     logic=user_control,
 )
 
