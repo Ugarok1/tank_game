@@ -1207,6 +1207,8 @@ def logic(obj, behaviour):
     center = obj["position"]["rect"].center
     need_attack = False
     # search for enemy to attack
+    attacked_object = None
+    old_distance = None
     for enemy in objects:
         if enemy is None or enemy["type"] != "tank" or enemy["team"] == obj["team"]:
             # skip loop with wrong enemy target
@@ -1217,24 +1219,33 @@ def logic(obj, behaviour):
             enemy_center[1] - center[1]
         ) ** 2
         blocked = False
+
         # check for blocking obstacles
         for obstacle in objects:
             if (
                 obstacle is not None
-                and obstacle["type"] == "obstacle"
+                and obstacle is not obj
+                and obstacle is not enemy
+                and obstacle["type"] != "bullet"
                 and obstacle["position"]["rect"].clipline(center, enemy_center)
             ):
                 blocked = True
                 break
 
+        # sense enemy only if distance is smaller then standarts
         if (
             (distance <= STANDART_VISION_DISTANCE and not blocked)
             if behaviour != "sniper"
             else distance <= STANDART_SNIPER_VISION_DISTANCE and not blocked
         ):
-            need_attack = True
-            attacked_object = enemy
-            break
+            if (
+                attacked_object is None
+                or distance < old_distance
+                or enemy["name"] == "user"
+            ):
+                old_distance = distance
+                need_attack = True
+                attacked_object = enemy
     if need_attack:
         do_attack(obj, attacked_object, behaviour)
     else:
